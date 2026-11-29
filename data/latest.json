@@ -1,6 +1,6 @@
 {
-  "updated_at_utc": "2026-11-29T20:42:42+00:00",
-  "updated_at_yangon": "2026-11-30T03:12:45+06:30",
+  "updated_at_utc": "2026-11-29T22:01:14+00:00",
+  "updated_at_yangon": "2026-11-30T04:31:32+06:30",
   "fx": {
     "market": {
       "USD_MMK": 4595.0,
@@ -28,42 +28,43 @@
         "USD": {
           "pair": "USD/THB",
           "denomination": "100",
-          "buy_thb_per_unit": 32.8,
-          "sell_thb_per_unit": 32.85,
-          "midpoint_thb_per_unit": 32.825
+          "buy_thb_per_unit": 33.86,
+          "sell_thb_per_unit": 33.9,
+          "midpoint_thb_per_unit": 33.88
         },
         "GBP": {
           "pair": "GBP/THB",
           "denomination": "50",
-          "buy_thb_per_unit": 44.45,
-          "sell_thb_per_unit": 44.6,
-          "midpoint_thb_per_unit": 44.525
+          "buy_thb_per_unit": 44.25,
+          "sell_thb_per_unit": 44.4,
+          "midpoint_thb_per_unit": 44.325
         },
         "EUR": {
           "pair": "EUR/THB",
           "denomination": "500-100",
-          "buy_thb_per_unit": 38.1,
-          "sell_thb_per_unit": 38.25,
-          "midpoint_thb_per_unit": 38.175
+          "buy_thb_per_unit": 36.95,
+          "sell_thb_per_unit": 37.1,
+          "midpoint_thb_per_unit": 37.025
         },
         "JPY": {
           "pair": "JPY/THB",
-          "denomination": "10000 - 5000",
-          "buy_thb_per_unit": 0.205,
-          "sell_thb_per_unit": 0.2065,
-          "midpoint_thb_per_unit": 0.20575
+          "denomination": "10000-5000",
+          "buy_thb_per_unit": 0.2115,
+          "sell_thb_per_unit": 0.213,
+          "midpoint_thb_per_unit": 0.21225
         },
         "CNY": {
           "pair": "CNY/THB",
           "denomination": "100",
-          "buy_thb_per_unit": 4.88,
-          "sell_thb_per_unit": 4.9,
-          "midpoint_thb_per_unit": 4.89
+          "buy_thb_per_unit": 5.08,
+          "sell_thb_per_unit": 5.12,
+          "midpoint_thb_per_unit": 5.1
         }
       },
-      "source_updated_at_raw": "2026-08-27T17:57:31.176Z",
+      "source_updated_at_raw": "2026-11-28 10:42:15.0",
+      "source_updated_at_utc": "2026-11-28T03:42:15+00:00",
       "source": "SuperRich Thailand retail cash exchange",
-      "collected_at_utc": "2026-08-27T11:50:35+00:00"
+      "collected_at_utc": "2026-11-29T22:01:14+00:00"
     }
   },
   "gold": {
@@ -80,7 +81,7 @@
     "diesel_usd_per_litre": 0.8629,
     "gasoline_95_mmk_per_litre_market": 3685.0,
     "diesel_mmk_per_litre_market": 3965.0,
-    "as_of": "2026-11-29",
+    "as_of": "2026-11-30",
     "stations_sampled": {
       "gasoline_95": 77,
       "diesel": 77
@@ -90,5 +91,11 @@
   "errors": [
     "_market_from_superrich: 404 Client Error: Not Found for url: https://www.superrich.tech/api/p2p-rates",
     "_market_from_binance: binance p2p returned no ads (likely geo-blocked)"
-  ]
+  ],
+  "errors_by_topic": {
+    "fx": [
+      "_market_from_superrich: 404 Client Error: Not Found for url: https://www.superrich.tech/api/p2p-rates",
+      "_market_from_binance: binance p2p returned no ads (likely geo-blocked)"
+    ]
+  }
 }
