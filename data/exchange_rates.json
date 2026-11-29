@@ -1,5 +1,5 @@
 {
-  "updated_at_utc": "2026-11-29T22:01:14+00:00",
+  "updated_at_utc": "2026-11-29T22:02:37+00:00",
   "market": {
     "USD_MMK": 4595.0,
     "USD_THB": 36.3,
@@ -66,6 +66,7 @@
   },
   "errors": [
     "_market_from_superrich: 404 Client Error: Not Found for url: https://www.superrich.tech/api/p2p-rates",
+    "_market_from_bybit: Bybit P2P returned no USDT/THB sell ads",
     "_market_from_binance: binance p2p returned no ads (likely geo-blocked)"
   ]
 }
