@@ -47,6 +47,7 @@ class DashboardTests(unittest.TestCase):
                         "fuel": {
                             "gasoline_95_mmk_per_litre_market": 3330,
                             "diesel_mmk_per_litre_market": 3220,
+                            "as_of": "2026-07-17",
                         },
                         "errors": [],
                     }
@@ -100,6 +101,7 @@ class DashboardTests(unittest.TestCase):
 
         self.assertIn("<svg", svg)
         self.assertIn("Myanmar market dashboard", svg)
+        self.assertIn("Snapshot generated 17 Jul 2026, 20:39 MMT", svg)
         self.assertIn("USD / MMK", svg)
         self.assertIn("4,250", svg)
         self.assertIn("P2P · 17 Jul 20:39 MMT · 6 h", svg)
@@ -109,10 +111,11 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Buy 33.50", svg)
         self.assertIn('class="sparkline"', svg)
         self.assertNotIn("Sell 33.58", svg)
-        self.assertIn("Daily · collected 17 Jul 20:39 MMT", svg)
+        self.assertIn("Daily · 17 Jul 20:39 MMT", svg)
         self.assertNotIn("Gold / tical", svg)
         self.assertIn("95 octane / L", svg)
         self.assertIn("3,330", svg)
+        self.assertIn("Max median · 17 Jul · daily", svg)
         self.assertIn("Market USD / MMK trend", svg)
         self.assertIn("P2P market", svg)
         self.assertIn("CBM official", svg)
@@ -175,8 +178,161 @@ class DashboardTests(unittest.TestCase):
             svg = output.read_text()
 
         self.assertIn("No trend observations", svg)
+        self.assertIn("No observations in the last 30 days", svg)
         self.assertIn("Daily · unavailable", svg)
         self.assertNotIn("9,016", svg)
+
+    def test_stale_rates_show_last_observation_and_fuel_uses_source_date(self):
+        with TemporaryDirectory() as tmp:
+            data_dir = Path(tmp) / "data"
+            (data_dir / "history").mkdir(parents=True)
+            (data_dir / "latest.json").write_text(
+                json.dumps(
+                    {
+                        "updated_at_utc": "2026-11-30T00:00:00+00:00",
+                        "fx": {
+                            "market": {
+                                "USD_MMK": 4595,
+                                "THB_MMK": 126.58,
+                                "collected_at_utc": "2026-10-05T14:59:04+00:00",
+                            },
+                            "retail_cash": {
+                                "collected_at_utc": "2026-08-27T11:50:35+00:00",
+                                "quotes": {
+                                    "USD": {"buy_thb_per_unit": 32.8}
+                                },
+                            },
+                        },
+                        "fuel": {"gasoline_95_mmk_per_litre_market": 3685},
+                        "errors": [],
+                    }
+                )
+            )
+            (data_dir / "fuel.json").write_text(
+                json.dumps(
+                    {
+                        "updated_at_utc": "2026-11-30T00:00:00+00:00",
+                        "as_of": "2026-11-29",
+                    }
+                )
+            )
+            (data_dir / "exchange_rates.json").write_text(
+                json.dumps(
+                    {
+                        "retail_cash": {
+                            "source_updated_at_utc": "2026-11-28T04:12:00+00:00"
+                        }
+                    }
+                )
+            )
+
+            output = Path(tmp) / "dashboard.svg"
+            dashboard.generate_dashboard(data_dir=data_dir, output_path=output)
+            svg = output.read_text()
+
+        self.assertIn('class="card-note stale"', svg)
+        self.assertEqual(svg.count("Stale · last 05 Oct 2026, 21:29 MMT"), 2)
+        self.assertIn('class="freshness stale"', svg)
+        self.assertIn("Stale · last 27 Aug 2026, 18:20 MMT", svg)
+        self.assertIn("Max median · 29 Nov · daily", svg)
+        self.assertNotIn("Max median · 30 Nov · daily", svg)
+
+    def test_missing_rate_timestamps_are_reported_as_unknown(self):
+        with TemporaryDirectory() as tmp:
+            data_dir = Path(tmp) / "data"
+            (data_dir / "history").mkdir(parents=True)
+            (data_dir / "latest.json").write_text(
+                json.dumps(
+                    {
+                        "updated_at_utc": "2026-11-30T00:00:00",
+                        "fx": {
+                            "market": {
+                                "USD_MMK": 4595,
+                                "collected_at_utc": "2026-11-30T00:01:00",
+                            },
+                            "retail_cash": {"quotes": {"USD": {}}},
+                        },
+                        "fuel": {},
+                        "errors": [],
+                    }
+                )
+            )
+            (data_dir / "exchange_rates.json").write_text(
+                json.dumps(
+                    {
+                        "updated_at_utc": "2026-11-30T00:00:00",
+                        "market": {},
+                        "retail_cash": {},
+                    }
+                )
+            )
+
+            output = Path(tmp) / "dashboard.svg"
+            dashboard.generate_dashboard(data_dir=data_dir, output_path=output)
+            svg = output.read_text()
+
+        self.assertEqual(svg.count("P2P · observation time unverified"), 2)
+        self.assertEqual(svg.count("Daily · observation time unavailable"), 1)
+        self.assertIn("Max median · source date unavailable", svg)
+
+    def test_cash_freshness_prefers_source_publication_timestamp(self):
+        with TemporaryDirectory() as tmp:
+            data_dir = Path(tmp) / "data"
+            (data_dir / "history").mkdir(parents=True)
+            (data_dir / "latest.json").write_text(
+                json.dumps(
+                    {
+                        "updated_at_utc": "2026-11-30T00:00:00+00:00",
+                        "fx": {
+                            "market": {},
+                            "retail_cash": {
+                                "collected_at_utc": "2026-08-27T11:50:35+00:00",
+                                "source_updated_at_utc": "2026-11-28T04:12:00+00:00",
+                                "quotes": {"USD": {"buy_thb_per_unit": 32.8}},
+                            },
+                        },
+                        "fuel": {},
+                        "errors": [],
+                    }
+                )
+            )
+
+            output = Path(tmp) / "dashboard.svg"
+            dashboard.generate_dashboard(data_dir=data_dir, output_path=output)
+            svg = output.read_text()
+
+        self.assertIn("Stale · last 28 Nov 2026, 10:42 MMT", svg)
+        self.assertNotIn("Stale · last 27 Aug 2026", svg)
+
+    def test_fuel_staleness_uses_source_date_instead_of_snapshot_time(self):
+        with TemporaryDirectory() as tmp:
+            data_dir = Path(tmp) / "data"
+            (data_dir / "history").mkdir(parents=True)
+            (data_dir / "latest.json").write_text(
+                json.dumps(
+                    {
+                        "updated_at_utc": "2026-11-30T00:00:00+00:00",
+                        "fx": {},
+                        "fuel": {"gasoline_95_mmk_per_litre_market": 3685},
+                        "errors": [],
+                    }
+                )
+            )
+            (data_dir / "fuel.json").write_text(
+                json.dumps(
+                    {
+                        "updated_at_utc": "2026-11-30T00:00:00+00:00",
+                        "as_of": "2026-11-28",
+                    }
+                )
+            )
+
+            output = Path(tmp) / "dashboard.svg"
+            dashboard.generate_dashboard(data_dir=data_dir, output_path=output)
+            svg = output.read_text()
+
+        self.assertEqual(svg.count('class="card-note stale"'), 2)
+        self.assertEqual(svg.count("Stale · last 28 Nov · daily"), 2)
 
     def test_fx_trend_includes_official_reference_after_history_is_established(self):
         with TemporaryDirectory() as tmp:

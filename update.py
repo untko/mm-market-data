@@ -38,6 +38,32 @@ def _merged_fx(existing: dict | None, fetched: dict) -> dict:
     return merged
 
 
+def _previous_errors(latest: dict, exchange_rates_snapshot: dict) -> dict[str, list[str]]:
+    if "errors_by_topic" in latest:
+        return dict(latest["errors_by_topic"])
+
+    # Older snapshots only stored errors from the last run. Recover any still
+    # recorded in either document before switching to independent topic status.
+    prefixes = {
+        "_market_from_": "fx",
+        "official_cbm:": "fx",
+        "interbank:": "fx",
+        "retail_cash_": "cash-fx",
+        "fuel_": "fuel",
+        "gold_": "gold",
+    }
+    errors_by_topic = {}
+    legacy_errors = dict.fromkeys(
+        latest.get("errors", []) + exchange_rates_snapshot.get("errors", [])
+    )
+    for error in legacy_errors:
+        for prefix, topic in prefixes.items():
+            if error.startswith(prefix):
+                errors_by_topic.setdefault(topic, []).append(error)
+                break
+    return errors_by_topic
+
+
 def _retail_cash_history_row(retail_cash: dict, *, ts_utc: str) -> dict:
     row = {
         "ts_utc": ts_utc,
@@ -59,20 +85,21 @@ def run(topics: set[str]) -> int:
     if unknown:
         raise ValueError(f"unknown topics: {', '.join(sorted(unknown))}")
 
-    errors: list[str] = []
     now = common.utcnow()
     existing_fx_document = common.read_json("exchange_rates.json") or {}
+    errors_by_topic = _previous_errors(
+        common.read_json("latest.json") or {}, existing_fx_document
+    )
     existing_fx_updated_at = existing_fx_document.get("updated_at_utc")
     existing_fx = _snapshot("exchange_rates.json")
     existing_gold = _snapshot("gold.json")
     existing_fuel = _snapshot("fuel.json")
 
     fx_observation = None
-    fx_errors: list[str] = []
     fx_data_updated = False
     if "fx" in topics:
         fx_result = exchange_rates.fetch()
-        fx_errors += fx_result["errors"]
+        errors_by_topic["fx"] = fx_result["errors"]
         fx_observation = dict(fx_result["data"])
         fx_data_updated = any(
             fx_observation.get(key) is not None
@@ -86,7 +113,7 @@ def run(topics: set[str]) -> int:
 
     if "cash-fx" in topics:
         cash_fx_result = exchange_rates.fetch_retail_cash()
-        fx_errors += cash_fx_result["errors"]
+        errors_by_topic["cash-fx"] = cash_fx_result["errors"]
         if fx_observation is None:
             fx_observation = {}
         if cash_fx_result["data"] is not None:
@@ -97,14 +124,13 @@ def run(topics: set[str]) -> int:
             }
 
     if fx_observation is not None:
-        errors += fx_errors
         fx_data = _merged_fx(existing_fx, fx_observation)
         common.write_json(
             "exchange_rates.json",
             {
                 "updated_at_utc": now if fx_data_updated else existing_fx_updated_at or now,
                 **fx_data,
-                "errors": fx_errors,
+                "errors": errors_by_topic.get("fx", []) + errors_by_topic.get("cash-fx", []),
             },
         )
     else:
@@ -116,7 +142,7 @@ def run(topics: set[str]) -> int:
     gold_observation = None
     if "gold" in topics:
         gold_result = gold.fetch(usd_mmk_market)
-        errors += gold_result["errors"]
+        errors_by_topic["gold"] = gold_result["errors"]
         gold_observation = gold_result["data"]
         gold_data = gold_observation or existing_gold
         if gold_observation:
@@ -127,7 +153,7 @@ def run(topics: set[str]) -> int:
     fuel_observation = None
     if "fuel" in topics:
         fuel_result = fuel.fetch(usd_mmk_market)
-        errors += fuel_result["errors"]
+        errors_by_topic["fuel"] = fuel_result["errors"]
         fuel_observation = fuel_result["data"]
         fuel_data = fuel_observation or existing_fuel
         if fuel_observation:
@@ -135,6 +161,11 @@ def run(topics: set[str]) -> int:
     else:
         fuel_data = existing_fuel
 
+    errors_by_topic = {
+        topic: errors_by_topic[topic] for topic in sorted(errors_by_topic)
+        if errors_by_topic[topic]
+    }
+    errors = [error for topic_errors in errors_by_topic.values() for error in topic_errors]
     latest = {
         "updated_at_utc": now,
         "updated_at_yangon": common.yangon_now(),
@@ -142,6 +173,7 @@ def run(topics: set[str]) -> int:
         "gold": gold_data,
         "fuel": fuel_data,
         "errors": errors,
+        "errors_by_topic": errors_by_topic,
     }
     common.write_json("latest.json", latest)
 

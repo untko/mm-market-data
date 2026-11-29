@@ -6,7 +6,7 @@ import csv
 import json
 from collections import Counter
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from html import escape
 from pathlib import Path
 
@@ -50,9 +50,9 @@ class DashboardModel:
     official: dict
     retail_cash: dict
     fuel: dict
-    fx_updated: datetime
-    cash_updated: datetime
-    fuel_updated: datetime
+    fx_updated: datetime | None
+    cash_updated: datetime | None
+    fuel_as_of: date | None
     fx_history: list[tuple[datetime, list[float]]]
     cash_history: dict[str, list[tuple[datetime, float]]]
     fuel_history: list[tuple[datetime, list[float]]]
@@ -65,6 +65,13 @@ def _number(value, decimals: int = 0) -> str:
     return f"{float(value):,.{decimals}f}"
 
 
+def _utc_datetime(value: str) -> datetime:
+    timestamp = datetime.fromisoformat(value)
+    if timestamp.tzinfo is None:
+        return timestamp.replace(tzinfo=timezone.utc)
+    return timestamp
+
+
 def _read_history(path: Path, fields: list[str]) -> list[tuple[datetime, list[float]]]:
     if not path.exists():
         return []
@@ -72,7 +79,7 @@ def _read_history(path: Path, fields: list[str]) -> list[tuple[datetime, list[fl
     with path.open(newline="", encoding="utf-8") as fh:
         for row in csv.DictReader(fh):
             try:
-                timestamp = datetime.fromisoformat(row["ts_utc"])
+                timestamp = _utc_datetime(row["ts_utc"])
                 values = [float(row[field]) for field in fields]
             except (KeyError, TypeError, ValueError):
                 continue
@@ -95,7 +102,7 @@ def _read_cash_buy_history(
     with path.open(newline="", encoding="utf-8") as fh:
         for row in csv.DictReader(fh):
             try:
-                timestamp = datetime.fromisoformat(row["ts_utc"])
+                timestamp = _utc_datetime(row["ts_utc"])
             except (KeyError, TypeError, ValueError):
                 continue
             if not start <= timestamp <= end:
@@ -113,27 +120,49 @@ def _read_cash_buy_history(
 
 def _load_dashboard_model(data_dir: Path) -> DashboardModel:
     latest = json.loads((data_dir / "latest.json").read_text(encoding="utf-8"))
-    updated = datetime.fromisoformat(latest["updated_at_utc"])
-
-    def snapshot_updated(filename: str) -> datetime:
-        path = data_dir / filename
-        if not path.exists():
-            return updated
+    updated = _utc_datetime(latest["updated_at_utc"])
+    exchange_path = data_dir / "exchange_rates.json"
+    if exchange_path.exists():
         try:
-            return datetime.fromisoformat(json.loads(path.read_text())["updated_at_utc"])
-        except (KeyError, TypeError, ValueError, json.JSONDecodeError):
-            return updated
+            exchange_rates = json.loads(exchange_path.read_text())
+        except (json.JSONDecodeError, OSError):
+            exchange_rates = {}
+    else:
+        exchange_rates = {}
+    if not isinstance(exchange_rates, dict):
+        exchange_rates = {}
 
-    def fx_section_updated(section: str) -> datetime:
-        path = data_dir / "exchange_rates.json"
-        if not path.exists():
-            return updated
+    def fx_section_updated(section: str) -> datetime | None:
+        section_payloads = [((latest.get("fx") or {}).get(section) or {})]
+        section_payloads.append((exchange_rates.get(section) or {}))
+
+        timestamp_fields = (
+            ("source_updated_at_utc", "collected_at_utc")
+            if section == "retail_cash"
+            else ("collected_at_utc",)
+        )
+        for item in section_payloads:
+            for field in timestamp_fields:
+                value = item.get(field)
+                if value:
+                    try:
+                        return _utc_datetime(value)
+                    except (TypeError, ValueError):
+                        continue
+        return None
+
+    def fuel_source_date() -> date | None:
+        value = (latest.get("fuel") or {}).get("as_of")
+        path = data_dir / "fuel.json"
+        if value is None and path.exists():
+            try:
+                value = json.loads(path.read_text()).get("as_of")
+            except (AttributeError, TypeError, json.JSONDecodeError):
+                pass
         try:
-            payload = json.loads(path.read_text())
-            value = (payload.get(section) or {}).get("collected_at_utc")
-            return datetime.fromisoformat(value or payload["updated_at_utc"])
-        except (KeyError, TypeError, ValueError, json.JSONDecodeError):
-            return updated
+            return date.fromisoformat(str(value)[:10]) if value else None
+        except ValueError:
+            return None
 
     window_start = updated - timedelta(days=30)
     fx_history = _window(
@@ -145,7 +174,7 @@ def _load_dashboard_model(data_dir: Path) -> DashboardModel:
     if latest_market_timestamp and latest_market.get("USD_MMK") is not None:
         try:
             latest_market_point = (
-                datetime.fromisoformat(latest_market_timestamp),
+                _utc_datetime(latest_market_timestamp),
                 [float(latest_market["USD_MMK"])],
             )
         except (TypeError, ValueError):
@@ -165,7 +194,7 @@ def _load_dashboard_model(data_dir: Path) -> DashboardModel:
     latest_cash_timestamp = latest_cash.get("collected_at_utc")
     if latest_cash_timestamp:
         try:
-            cash_timestamp = datetime.fromisoformat(latest_cash_timestamp)
+            cash_timestamp = _utc_datetime(latest_cash_timestamp)
         except (TypeError, ValueError):
             cash_timestamp = None
         if cash_timestamp and window_start <= cash_timestamp <= updated:
@@ -188,6 +217,8 @@ def _load_dashboard_model(data_dir: Path) -> DashboardModel:
         )
         if window_start <= point.source_timestamp <= updated
     ]
+    fx_updated = fx_section_updated("market")
+    cash_updated = fx_section_updated("retail_cash")
     return DashboardModel(
         latest=latest,
         updated=updated,
@@ -195,9 +226,9 @@ def _load_dashboard_model(data_dir: Path) -> DashboardModel:
         official=(latest.get("fx") or {}).get("official_reference") or {},
         retail_cash=(latest.get("fx") or {}).get("retail_cash") or {},
         fuel=latest.get("fuel") or {},
-        fx_updated=fx_section_updated("market").astimezone(YANGON_TZ),
-        cash_updated=fx_section_updated("retail_cash").astimezone(YANGON_TZ),
-        fuel_updated=snapshot_updated("fuel.json").astimezone(YANGON_TZ),
+        fx_updated=fx_updated.astimezone(YANGON_TZ) if fx_updated else None,
+        cash_updated=cash_updated.astimezone(YANGON_TZ) if cash_updated else None,
+        fuel_as_of=fuel_source_date(),
         fx_history=fx_history,
         cash_history=cash_history,
         fuel_history=[
@@ -215,16 +246,36 @@ def _text(x, y, content, css_class="", anchor="start") -> str:
     )
 
 
-def _card(x, width, title, value, note, accent) -> str:
+def _card(x, width, title, value, note, accent, note_class="card-note") -> str:
     return "".join(
         [
             f'<rect x="{x}" y="82" width="{width}" height="112" rx="12" class="panel"/>',
             f'<rect x="{x}" y="82" width="{width}" height="4" rx="2" fill="{accent}"/>',
             _text(x + 16, 111, title, "card-label"),
             _text(x + 16, 151, value, "card-value"),
-            _text(x + 16, 178, note, "card-note"),
+            _text(x + 16, 178, note, note_class),
         ]
     )
+
+
+def _source_freshness(
+    source_updated: datetime | None,
+    dashboard_updated: datetime,
+    cadence: timedelta,
+    fresh_note: str,
+    fresh_label: str,
+) -> tuple[str, str]:
+    if source_updated is None:
+        return f"{fresh_label} · observation time unavailable", "unknown"
+
+    timestamp = source_updated.astimezone(YANGON_TZ)
+    age = dashboard_updated.astimezone(YANGON_TZ) - timestamp
+    if age < timedelta(0):
+        return f"{fresh_label} · observation time unverified", "unknown"
+    if age > cadence:
+        return f"Stale · last {timestamp.strftime('%d %b %Y, %H:%M MMT')}", "stale"
+
+    return fresh_note.format(timestamp=timestamp.strftime("%d %b %H:%M MMT")), ""
 
 
 def _sparkline(
@@ -265,17 +316,22 @@ def _sparkline(
 
 def _cash_fx_panel(
     retail_cash: dict,
-    collected_at: datetime,
+    collected_at: datetime | None,
+    dashboard_updated: datetime,
     cash_history: dict[str, list[tuple[datetime, float]]],
 ) -> str:
     y = 218
     height = 156
     quotes = retail_cash.get("quotes") or {}
-    freshness = (
-        f"Daily · collected {collected_at.strftime('%d %b %H:%M')} MMT"
-        if quotes
-        else "Daily · unavailable"
+    freshness, freshness_class = _source_freshness(
+        collected_at,
+        dashboard_updated,
+        timedelta(hours=24),
+        "Daily · {timestamp}",
+        "Daily",
     )
+    if not quotes:
+        freshness, freshness_class = "Daily · unavailable", "unknown"
     parts = [
         f'<rect x="32" y="{y}" width="1136" height="{height}" rx="12" class="panel"/>',
         _text(50, y + 31, "SuperRich Thailand cash FX", "panel-title"),
@@ -289,7 +345,7 @@ def _cash_fx_panel(
             1150,
             y + 31,
             freshness,
-            "freshness",
+            f"freshness {freshness_class}".strip(),
             "end",
         ),
     ]
@@ -354,7 +410,7 @@ def _trend_panel(
                 _text(
                     x + width / 2,
                     y + 204,
-                    "The trend will appear after the first observation",
+                    "No observations in the last 30 days",
                     "empty-note",
                     "middle",
                 ),
@@ -458,13 +514,33 @@ def generate_dashboard(data_dir: Path = DATA_DIR, output_path: Path = OUTPUT_PAT
     fuel = model.fuel
     fx_updated = model.fx_updated
     cash_updated = model.cash_updated
-    fuel_updated = model.fuel_updated
+    fuel_as_of = model.fuel_as_of
     fx_history = model.fx_history
     fuel_history_points = model.fuel_history
     fuel_provenance = model.fuel_provenance
 
     updated_yangon = updated.astimezone(YANGON_TZ)
     status = "No source errors" if not latest.get("errors") else f"{len(latest['errors'])} source error(s)"
+    market_note, market_status = _source_freshness(
+        fx_updated,
+        updated,
+        timedelta(hours=6),
+        "P2P · {timestamp} · 6 h",
+        "P2P",
+    )
+    fuel_note = (
+        f"Max median · {fuel_as_of.strftime('%d %b')} · daily"
+        if fuel_as_of
+        else "Max median · source date unavailable"
+    )
+    fuel_status = "" if fuel_as_of else "unknown"
+    if fuel_as_of:
+        fuel_age = updated_yangon.date() - fuel_as_of
+        if fuel_age < timedelta(0):
+            fuel_note, fuel_status = "Max median · source date unverified", "unknown"
+        elif fuel_age > timedelta(days=1):
+            fuel_note = f"Stale · last {fuel_as_of.strftime('%d %b')} · daily"
+            fuel_status = "stale"
     svg = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" viewBox="0 0 {WIDTH} {HEIGHT}" role="img">',
@@ -479,6 +555,7 @@ def generate_dashboard(data_dir: Path = DATA_DIR, output_path: Path = OUTPUT_PAT
             .card-label { font-size: 12px; fill: #64748b; font-weight: 600; }
             .card-value { font-size: 25px; font-weight: 700; }
             .card-note { font-size: 11px; fill: #64748b; }
+            .stale { fill: #b45309; font-weight: 700; }
             .cash-pair { font-size: 12px; fill: #64748b; font-weight: 650; }
             .cash-value { font-size: 17px; font-weight: 700; }
             .cash-note { font-size: 11px; fill: #64748b; }
@@ -501,7 +578,7 @@ def generate_dashboard(data_dir: Path = DATA_DIR, output_path: Path = OUTPUT_PAT
         _text(
             WIDTH - 32,
             46,
-            f"Updated {updated_yangon.strftime('%d %b %Y, %H:%M')} MMT",
+            f"Snapshot generated {updated_yangon.strftime('%d %b %Y, %H:%M')} MMT",
             "freshness",
             "end",
         ),
@@ -512,32 +589,38 @@ def generate_dashboard(data_dir: Path = DATA_DIR, output_path: Path = OUTPUT_PAT
         (
             "USD / MMK",
             _number(market.get("USD_MMK")),
-            f"P2P · {fx_updated.strftime('%d %b %H:%M')} MMT · 6 h",
+            market_note,
             BLUE,
+            f"card-note {market_status}".strip(),
         ),
         (
             "THB / MMK",
             _number(market.get("THB_MMK"), 2),
-            f"P2P · {fx_updated.strftime('%d %b %H:%M')} MMT · 6 h",
+            market_note,
             BLUE,
+            f"card-note {market_status}".strip(),
         ),
         (
             "95 octane / L",
             _number(fuel.get("gasoline_95_mmk_per_litre_market")),
-            f"Max median · {fuel_updated.strftime('%d %b')} · daily",
+            fuel_note,
             ORANGE,
+            f"card-note {fuel_status}".strip(),
         ),
         (
             "Diesel / L",
             _number(fuel.get("diesel_mmk_per_litre_market")),
-            f"Max median · {fuel_updated.strftime('%d %b')} · daily",
+            fuel_note,
             BLUE,
+            f"card-note {fuel_status}".strip(),
         ),
     ]
     for index, card in enumerate(cards):
         svg.append(_card(32 + index * 288, 272, *card))
 
-    svg.append(_cash_fx_panel(retail_cash, cash_updated, model.cash_history))
+    svg.append(
+        _cash_fx_panel(retail_cash, cash_updated, updated, model.cash_history)
+    )
 
     official_mmk = official.get("USD_MMK")
     fx_subtitle = "Last 30 days · P2P market with CBM reference · MMK per USD"

@@ -222,6 +222,46 @@ class SelectiveUpdateTests(unittest.TestCase):
         gold_fetch.assert_not_called()
         fuel_fetch.assert_not_called()
 
+    def test_selective_refreshes_keep_failures_from_other_topics_until_they_recover(self):
+        with TemporaryDirectory() as tmp:
+            data_dir = Path(tmp) / "data"
+            data_dir.mkdir()
+            market_error = "_market_from_superrich: unavailable"
+            cash_error = "retail_cash_superrich_thailand: unavailable"
+            fuel_error = "fuel_max_energy: unavailable"
+            self._seed_snapshots(data_dir, {"errors": [market_error]})
+            (data_dir / "latest.json").write_text(json.dumps({"errors": [market_error]}))
+
+            with (
+                patch.object(common, "DATA_DIR", str(data_dir)),
+                patch(
+                    "update.exchange_rates.fetch",
+                    return_value={"data": {}, "errors": [market_error]},
+                ),
+                patch(
+                    "update.exchange_rates.fetch_retail_cash",
+                    return_value={"data": None, "errors": [cash_error]},
+                ) as cash_fetch,
+                patch(
+                    "update.fuel.fetch",
+                    return_value={"data": None, "errors": [fuel_error]},
+                ),
+            ):
+                update.run({"cash-fx", "fuel"})
+                daily = json.loads((data_dir / "latest.json").read_text())
+                update.run({"fx"})
+                fx_run = json.loads((data_dir / "latest.json").read_text())
+
+                cash_fetch.return_value = {"data": {"quotes": {}}, "errors": []}
+                update.run({"cash-fx"})
+                recovered = json.loads((data_dir / "latest.json").read_text())
+                exchange_rates = json.loads((data_dir / "exchange_rates.json").read_text())
+
+        self.assertCountEqual(daily["errors"], [market_error, cash_error, fuel_error])
+        self.assertCountEqual(fx_run["errors"], [market_error, cash_error, fuel_error])
+        self.assertCountEqual(recovered["errors"], [market_error, fuel_error])
+        self.assertEqual(exchange_rates["errors"], [market_error])
+
 
 if __name__ == "__main__":
     unittest.main()

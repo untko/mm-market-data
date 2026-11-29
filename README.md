@@ -8,7 +8,7 @@ committed back to this repo, so the `data/` folder doubles as a free JSON API vi
 
 [![Myanmar market dashboard](dashboard/market-trends.svg)](data/latest.json)
 
-[Open the latest JSON snapshot](data/latest.json) · The graphic compares the live P2P rate
+[Open the latest JSON snapshot](data/latest.json) · The graphic compares the latest P2P observation
 with the CBM reference and shows fuel and retail-cash context at a glance.
 
 The dashboard is regenerated from the committed JSON snapshots and CSV history after
@@ -19,7 +19,7 @@ public historical P2P series exists.
 | Dataset | What you get | Update cadence |
 | --- | --- | --- |
 | **MMK market FX** | USD/MMK, THB/MMK from **P2P (USDT) market rates** — *not* the official CBM rate | every 6 h |
-| **THB retail cash FX** | SuperRich Thailand buy/sell quotes for USD, GBP, EUR, JPY, and CNY banknotes | daily |
+| **THB retail cash FX** | OH! RiCH Superrich Thailand buy/sell quotes for USD, GBP, EUR, JPY, and CNY banknotes | daily |
 | **Official vs market spread** | CBM fixed rate next to the market rate, with spread % | every 6 h |
 | **Fuel** | Max Energy gasoline (octane-95) & diesel median station prices in MMK/litre, + USD equivalents | daily |
 
@@ -27,8 +27,9 @@ public historical P2P series exists.
 
 | Source | Used for | Notes |
 | --- | --- | --- |
-| `superrich.tech/api/p2p-rates` | USD/MMK, USD/THB market rates | Aggregated Binance P2P ads; works from CI IPs where Binance is geo-blocked |
-| [SuperRich Thailand](https://www.superrichthailand.com/) | USD/THB, GBP/THB, EUR/THB, JPY/THB, CNY/THB retail cash quotes | Primary advertised banknote denomination; both SuperRich buy and sell rates are retained |
+| `superrich.tech/api/p2p-rates` | USD/MMK, USD/THB market rates | Legacy Binance P2P aggregator. The collector falls back when it is unavailable |
+| [Bybit P2P](https://www.bybit.com/en/p2p/buy/USDT/MMK) | USD/MMK and USD/THB fallback | Median of up to 10 USDT sell ads per pair. Requires both pairs to derive THB/MMK |
+| [OH! RiCH Superrich Thailand](https://www.ohrich.com/rate/) | USD/THB, GBP/THB, EUR/THB, JPY/THB, CNY/THB retail cash quotes | Sindhorn Tower head-office rates for the primary published banknote denomination |
 | Binance P2P API (direct) | USD/MMK fallback | Median of top 10 USDT-sell ads; skipped automatically when geo-blocked |
 | Central Bank of Myanmar API | official reference rate | For the spread calculation only |
 | Frankfurter (ECB reference) | interbank USD/THB, USD/EUR | Context for the P2P THB rate |
@@ -77,12 +78,14 @@ compatibility, but they are no longer displayed or refreshed automatically.
       },
       "collected_at_utc": "…",
       "source_updated_at_raw": "…",
+      "source_updated_at_utc": "…",
       "source": "SuperRich Thailand retail cash exchange"
     },
     "market_vs_official_spread_pct": 102.38
   },
   "fuel": { "gasoline_95_usd_per_litre": 0.7894, "diesel_mmk_per_litre_market": 3140.0, "as_of": "2026-07-17" },
-  "errors": []   // non-fatal source failures are listed here, never crash the workflow
+  "errors": [],          // non-fatal failures from the most recent attempt per topic
+  "errors_by_topic": {}  // e.g. "fx" or "cash-fx", present when that topic reports errors
 }
 ```
 
@@ -128,10 +131,10 @@ python backfill_fuel.py --days 30
   when buying one unit of foreign cash; `sell_thb_per_unit` is the THB it charges when
   selling one unit. Quotes use the primary banknote denomination advertised by the site,
   recorded in each quote because smaller notes can receive different rates.
-- **SuperRich's source timestamp is retained verbatim.** The site currently labels a
-  Thailand wall-clock value with a UTC-like `Z`, so `source_updated_at_raw` is deliberately
-  not presented as an `as_of` instant. Use `collected_at_utc` for source freshness and
-  ordering.
+- **SuperRich quote freshness follows publication time.** The current OH! RiCH feed
+  publishes a Bangkok wall-clock timestamp. The collector preserves it in
+  `source_updated_at_raw` and converts it to `source_updated_at_utc`. The dashboard
+  uses collection time for older snapshots that lack the normalized publication time.
 - **Fuel** figures are medians across the non-zero daily prices published for Max Energy's
   station network. They are direct MMK pump prices; USD equivalents are computed using the
   collected market FX rate. Actual prices vary by station and day.
@@ -140,8 +143,10 @@ python backfill_fuel.py --days 30
   blank because no matching historical market-FX series is available. For backfilled
   rows, `as_of` is the API's source date and `ts_utc` is the archive retrieval time, not a
   historical observation timestamp.
-- Third-party endpoints can change or go down; failures are logged in `errors` and the
-  previous committed data stays in place until a source recovers.
+- Third-party endpoints can change or go down. Failed requests are logged in `errors`.
+  When collection fails, the previous committed data stays in place until a source recovers.
+  A refresh of a different topic preserves those errors. Check the source observation dates
+  before using the rates.
 
 ## License
 
