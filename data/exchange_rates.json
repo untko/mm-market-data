@@ -1,16 +1,16 @@
 {
-  "updated_at_utc": "2026-11-30T05:53:48+00:00",
+  "updated_at_utc": "2026-11-30T05:58:03+00:00",
   "market": {
-    "USD_MMK": 5388.5,
-    "usdt_mmk_bid": 5355.0,
-    "usdt_mmk_ask": 5422.0,
+    "USD_MMK": 5392.5,
+    "usdt_mmk_bid": 5360.0,
+    "usdt_mmk_ask": 5425.0,
     "ads_sampled": 40,
     "bid_ads_sampled": 20,
     "ask_ads_sampled": 20,
-    "bid_ads_used": 19,
+    "bid_ads_used": 20,
     "ask_ads_used": 15,
     "source": "Bybit P2P USDT/MMK midpoint (filtered best bid/ask)",
-    "collected_at_utc": "2026-11-30T05:53:48+00:00",
+    "collected_at_utc": "2026-11-30T05:58:03+00:00",
     "THB_MMK": 126.584,
     "USD_THB": 36.3,
     "thb_collected_at_utc": "2026-10-05T14:59:04+00:00",
@@ -28,7 +28,7 @@
     "as_of": "2026-11-27",
     "source": "Frankfurter / ECB reference"
   },
-  "market_vs_official_spread_pct": 156.6,
+  "market_vs_official_spread_pct": 156.79,
   "retail_cash": {
     "quote_currency": "THB",
     "quotes": {
@@ -74,6 +74,7 @@
     "collected_at_utc": "2026-11-29T22:01:14+00:00"
   },
   "errors": [
-    "market_thb_bybit: Bybit P2P returned no USDT/THB sell ads"
+    "market_thb_bybit: Bybit P2P returned no USDT/THB sell ads",
+    "market_thb_superrich: 404 Client Error: Not Found for url: https://www.superrich.tech/api/p2p-rates"
   ]
 }
