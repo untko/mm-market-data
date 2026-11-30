@@ -18,7 +18,7 @@ public historical P2P series exists.
 
 | Dataset | What you get | Update cadence |
 | --- | --- | --- |
-| **MMK market FX** | USD/MMK, THB/MMK from **P2P (USDT) market rates** — *not* the official CBM rate | every 6 h |
+| **MMK market FX** | USD/MMK proxy from USDT/MMK ads and a THB/MMK cross when both sell books are available | every 6 h |
 | **THB retail cash FX** | OH! RiCH Superrich Thailand buy/sell quotes for USD, GBP, EUR, JPY, and CNY banknotes | daily |
 | **Official vs market spread** | CBM fixed rate next to the market rate, with spread % | every 6 h |
 | **Fuel** | Max Energy gasoline (octane-95) & diesel median station prices in MMK/litre, + USD equivalents | daily |
@@ -27,8 +27,8 @@ public historical P2P series exists.
 
 | Source | Used for | Notes |
 | --- | --- | --- |
-| `superrich.tech/api/p2p-rates` | USD/MMK, USD/THB market rates | Legacy Binance P2P aggregator. The collector falls back when it is unavailable |
-| [Bybit P2P](https://www.bybit.com/en/p2p/buy/USDT/MMK) | USD/MMK and USD/THB fallback | Median of up to 10 USDT sell ads per pair. Requires both pairs to derive THB/MMK |
+| [Bybit P2P](https://www.bybit.com/en/p2p/buy/USDT/MMK) | Primary USD/MMK proxy and optional THB/MMK cross | Reads up to 20 ads per USDT/MMK side, trims quotes more than 3% from that side's median, then averages the best remaining bid and ask. THB/MMK uses the MMK and THB sell medians |
+| `superrich.tech/api/p2p-rates` | USD/MMK, USD/THB market-rate fallback | Legacy Binance P2P aggregator retained as a fallback |
 | [OH! RiCH Superrich Thailand](https://www.ohrich.com/rate/) | USD/THB, GBP/THB, EUR/THB, JPY/THB, CNY/THB retail cash quotes | Sindhorn Tower head-office rates for the primary published banknote denomination |
 | Binance P2P API (direct) | USD/MMK fallback | Median of top 10 USDT-sell ads; skipped automatically when geo-blocked |
 | Central Bank of Myanmar API | official reference rate | For the spread calculation only |
@@ -58,7 +58,17 @@ compatibility, but they are no longer displayed or refreshed automatically.
 {
   "updated_at_utc": "…",
   "fx": {
-    "market":            { "USD_MMK": 4250.0, "USD_THB": 36.5, "THB_MMK": 116.44, "collected_at_utc": "…", "source": "…" },
+    "market": {
+      "USD_MMK": 4250.0,
+      "collected_at_utc": "…",
+      "source": "Bybit P2P USDT/MMK midpoint (filtered best bid/ask)",
+      "usdt_mmk_bid": 4240.0,
+      "usdt_mmk_ask": 4260.0,
+      "USD_THB": 36.5,
+      "THB_MMK": 116.7123,
+      "thb_collected_at_utc": "…",
+      "thb_source": "Bybit P2P USDT sell-ad medians"
+    },
     "official_reference":{ "USD_MMK": 2100.0, "source": "Central Bank of Myanmar …" },
     "interbank":         { "USD_THB": 33.565, "USD_EUR": 0.872, "…": "…" },
     "retail_cash": {
@@ -125,8 +135,14 @@ python backfill_fuel.py --days 30
 
 ## Caveats
 
-- **P2P ≠ exact street rate.** USDT/MMK ads are the best programmatically accessible
-  proxy for the real market; cash rates in Yangon/Mandalay will differ slightly.
+- **USD/MMK is indicative.** The USDT/MMK order-book midpoint is a proxy for the
+  parallel-market dollar rate. Its two-sided book calculation follows the approach
+  [YGN Meet documents for its USDT/MMK rate](https://rate.ygnmeet.com/methodology/).
+  YGN Meet publishes a separate USD/MMK index from ETCurrency. Check `source` for
+  the method used on each observation, including fallback sources.
+- **USD/MMK and THB/MMK can refresh independently.** `collected_at_utc` dates the
+  USD/MMK observation. `thb_collected_at_utc` dates both THB fields and can be older
+  when the THB book is empty. CSV rows include prices observed in that refresh.
 - **SuperRich buy/sell direction matters.** `buy_thb_per_unit` is the THB SuperRich pays
   when buying one unit of foreign cash; `sell_thb_per_unit` is the THB it charges when
   selling one unit. Quotes use the primary banknote denomination advertised by the site,

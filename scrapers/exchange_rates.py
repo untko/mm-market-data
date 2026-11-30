@@ -1,7 +1,7 @@
 """Exchange rates: MMK market (P2P) rates + official/interbank reference.
 
-The "market" USD/MMK rate is derived from USDT/MMK peer-to-peer ads, which track
-the real street rate rather than the Central Bank of Myanmar's fixed official rate.
+The market USD/MMK estimate uses USDT/MMK peer-to-peer ads as a proxy. The
+Central Bank of Myanmar's official rate is collected separately.
 """
 from __future__ import annotations
 
@@ -66,15 +66,16 @@ def _market_from_binance() -> dict:
     }
 
 
-def _bybit_p2p_prices(currency: str) -> list[float]:
-    """Return Bybit USDT sell-ad prices for one fiat currency."""
+def _bybit_p2p_prices(currency: str, *, side: str) -> list[float]:
+    """Return Bybit USDT ad prices for one advertiser side and fiat currency."""
+    side_name = {"0": "buy", "1": "sell"}[side]
     payload = {
         "userId": "",
         "tokenId": "USDT",
         "currencyId": currency,
         "payment": [],
-        "side": "1",
-        "size": "10",
+        "side": side,
+        "size": "20",
         "page": "1",
         "amount": "",
         "authMaker": False,
@@ -97,7 +98,7 @@ def _bybit_p2p_prices(currency: str) -> list[float]:
 
     items = (body.get("result") or {}).get("items")
     if not isinstance(items, list) or not items:
-        raise RuntimeError(f"Bybit P2P returned no USDT/{currency} sell ads")
+        raise RuntimeError(f"Bybit P2P returned no USDT/{currency} {side_name} ads")
 
     try:
         prices = [float(item["price"]) for item in items]
@@ -108,19 +109,40 @@ def _bybit_p2p_prices(currency: str) -> list[float]:
     return prices
 
 
+def _trim_bybit_outliers(prices: list[float]) -> list[float]:
+    median = statistics.median(prices)
+    return [price for price in prices if abs(price / median - 1) <= 0.03]
+
+
 def _market_from_bybit() -> dict:
-    """Median same-side Bybit USDT sell ads for MMK and THB."""
-    mmk_prices = _bybit_p2p_prices("MMK")
-    thb_prices = _bybit_p2p_prices("THB")
-    usd_mmk = statistics.median(mmk_prices)
-    usd_thb = statistics.median(thb_prices)
+    """USD/MMK proxy from the midpoint of the filtered Bybit USDT/MMK book."""
+    raw_bids = _bybit_p2p_prices("MMK", side="0")
+    raw_asks = _bybit_p2p_prices("MMK", side="1")
+    bids = _trim_bybit_outliers(raw_bids)
+    asks = _trim_bybit_outliers(raw_asks)
+    bid = max(bids)
+    ask = min(asks)
     return {
-        "USD_MMK": usd_mmk,
-        "USD_THB": usd_thb,
-        "THB_MMK": round(usd_mmk / usd_thb, 4),
-        "ads_sampled": len(mmk_prices),
-        "thb_ads_sampled": len(thb_prices),
-        "source": "Bybit P2P USDT sell ads (median of up to 10 ads per pair)",
+        "USD_MMK": statistics.mean((bid, ask)),
+        "usdt_mmk_bid": bid,
+        "usdt_mmk_ask": ask,
+        "ads_sampled": len(raw_bids) + len(raw_asks),
+        "bid_ads_sampled": len(raw_bids),
+        "ask_ads_sampled": len(raw_asks),
+        "bid_ads_used": len(bids),
+        "ask_ads_used": len(asks),
+        "source": "Bybit P2P USDT/MMK midpoint (filtered best bid/ask)",
+    }
+
+
+def _bybit_thb_cross(mmk_ask: float) -> dict:
+    thb_asks = _bybit_p2p_prices("THB", side="1")
+    thb_ask = statistics.median(thb_asks)
+    return {
+        "USD_THB": thb_ask,
+        "THB_MMK": round(mmk_ask / thb_ask, 4),
+        "thb_ads_sampled": len(thb_asks),
+        "thb_source": "Bybit P2P USDT sell-ad medians",
     }
 
 
@@ -226,12 +248,18 @@ def fetch() -> dict:
     errors = []
 
     market = None
-    for fn in (_market_from_superrich, _market_from_bybit, _market_from_binance):
+    for fn in (_market_from_bybit, _market_from_superrich, _market_from_binance):
         try:
             market = fn()
             break
         except Exception as exc:  # noqa: BLE001 - never crash the workflow
             errors.append(f"{fn.__name__}: {exc}")
+
+    if market and market.get("usdt_mmk_ask") is not None:
+        try:
+            market.update(_bybit_thb_cross(market["usdt_mmk_ask"]))
+        except Exception as exc:  # noqa: BLE001 - USD/MMK can refresh independently
+            errors.append(f"market_thb_bybit: {exc}")
 
     official = None
     try:

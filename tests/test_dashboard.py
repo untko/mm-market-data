@@ -102,7 +102,7 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("<svg", svg)
         self.assertIn("Myanmar market dashboard", svg)
         self.assertIn("Snapshot generated 17 Jul 2026, 20:39 MMT", svg)
-        self.assertIn("USD / MMK", svg)
+        self.assertIn("USD / MMK proxy", svg)
         self.assertIn("4,250", svg)
         self.assertIn("P2P · 17 Jul 20:39 MMT · 6 h", svg)
         self.assertIn("SuperRich Thailand cash FX", svg)
@@ -237,6 +237,92 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Max median · 29 Nov · daily", svg)
         self.assertNotIn("Max median · 30 Nov · daily", svg)
 
+    def test_market_rate_cards_use_independent_source_timestamps(self):
+        with TemporaryDirectory() as tmp:
+            data_dir = Path(tmp) / "data"
+            (data_dir / "history").mkdir(parents=True)
+            (data_dir / "latest.json").write_text(
+                json.dumps(
+                    {
+                        "updated_at_utc": "2026-11-30T00:00:00+00:00",
+                        "fx": {
+                            "market": {
+                                "USD_MMK": 5361,
+                                "THB_MMK": 160.1,
+                                "USD_THB": 33.5,
+                                "source": "Bybit P2P USDT/MMK midpoint",
+                                "collected_at_utc": "2026-11-29T23:00:00+00:00",
+                                "thb_collected_at_utc": "2026-11-28T00:00:00+00:00",
+                                "thb_source": "P2P cross rate",
+                            }
+                        },
+                        "fuel": {},
+                        "errors": [],
+                    }
+                )
+            )
+
+            output = Path(tmp) / "dashboard.svg"
+            dashboard.generate_dashboard(data_dir=data_dir, output_path=output)
+            svg = output.read_text()
+
+        self.assertIn(
+            "Bybit P2P · 30 Nov 05:30 MMT · 6 h",
+            svg,
+        )
+        self.assertIn("Stale · last 28 Nov 2026, 06:30 MMT", svg)
+        self.assertNotIn(
+            "Bybit P2P · 28 Nov 06:30 MMT · 6 h",
+            svg,
+        )
+
+    def test_explicit_missing_thb_timestamp_stays_unknown(self):
+        with TemporaryDirectory() as tmp:
+            data_dir = Path(tmp) / "data"
+            (data_dir / "history").mkdir(parents=True)
+            (data_dir / "latest.json").write_text(
+                json.dumps(
+                    {
+                        "updated_at_utc": "2026-11-30T00:00:00+00:00",
+                        "fx": {
+                            "market": {
+                                "USD_MMK": 5361,
+                                "THB_MMK": 160.1,
+                                "source": "Bybit P2P USDT/MMK midpoint",
+                                "collected_at_utc": "2026-11-29T23:00:00+00:00",
+                                "thb_collected_at_utc": None,
+                            }
+                        },
+                        "fuel": {},
+                        "errors": [],
+                    }
+                )
+            )
+            (data_dir / "exchange_rates.json").write_text(
+                json.dumps(
+                    {
+                        "market": {
+                            "THB_MMK": 150.0,
+                            "collected_at_utc": "2026-11-29T23:00:00+00:00",
+                        }
+                    }
+                )
+            )
+
+            output = Path(tmp) / "dashboard.svg"
+            dashboard.generate_dashboard(data_dir=data_dir, output_path=output)
+            svg = output.read_text()
+
+        self.assertIn(
+            "Bybit P2P · 30 Nov 05:30 MMT · 6 h",
+            svg,
+        )
+        self.assertIn(
+            "THB/MMK cross · observation time unavailable",
+            svg,
+        )
+        self.assertNotIn("THB/MMK cross · 30 Nov 05:30 MMT", svg)
+
     def test_missing_rate_timestamps_are_reported_as_unknown(self):
         with TemporaryDirectory() as tmp:
             data_dir = Path(tmp) / "data"
@@ -271,7 +357,11 @@ class DashboardTests(unittest.TestCase):
             dashboard.generate_dashboard(data_dir=data_dir, output_path=output)
             svg = output.read_text()
 
-        self.assertEqual(svg.count("P2P · observation time unverified"), 2)
+        self.assertEqual(svg.count("P2P · observation time unverified"), 1)
+        self.assertEqual(
+            svg.count("THB/MMK cross · observation time unavailable"),
+            1,
+        )
         self.assertEqual(svg.count("Daily · observation time unavailable"), 1)
         self.assertIn("Max median · source date unavailable", svg)
 

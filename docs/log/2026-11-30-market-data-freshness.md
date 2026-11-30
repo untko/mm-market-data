@@ -16,11 +16,25 @@ Tower rate table. It stores the source's Bangkok publication time as both
 raw text and normalized UTC. A live check retrieved all five currencies,
 published on 28 November at 10:42 Bangkok time.
 
-The market collector now tries Bybit before the USD/MMK-only Binance
-fallback. It computes THB/MMK from the median of up to ten USDT sell ads
-per currency and requires samples for both currencies. Fixtures verify the
-calculation. The live Bybit endpoint did not resolve in the local test, so
-P2P recovery still depends on runner access and available listings.
+The initial market change tried Bybit before the USD/MMK-only Binance
+fallback. The first local check could not resolve Bybit's public endpoint.
+A later GitHub Actions run reached it, found USDT/MMK ads, and returned no
+USDT/THB sell ads.
 
 The dashboard shows source dates and flags stale values. Each topic
 retains its latest errors until its next collection attempt.
+
+## Follow-up on the USD/MMK proxy
+
+The [YGN Meet methodology](https://rate.ygnmeet.com/methodology/) documents
+separate two-sided Bybit calculations for its USDT/MMK rate, while its USD/MMK
+index comes from ETCurrency. This dashboard uses the same two-sided book
+approach to publish an explicitly labeled USD/MMK proxy.
+For each side it removes ads more than 3% from the side median, then takes the
+highest remaining buy price and lowest remaining sell price. Their average is
+the midpoint. This is a fresh calculation from the live Bybit book, not YGN's
+separate hourly ETCurrency index.
+
+The collector requests up to 20 ads from each MMK side. It can refresh USD/MMK
+without a THB book. The THB/MMK cross keeps a separate observation time, and a
+missing THB sell book leaves that field at its last known value.

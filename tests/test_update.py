@@ -115,6 +115,71 @@ class SelectiveUpdateTests(unittest.TestCase):
         )
         self.assertEqual([row["usd_mmk_market"] for row in rows], ["4250", "4250"])
 
+    def test_usd_only_refresh_preserves_thb_date_and_excludes_thb_from_new_history(self):
+        old_date = "2026-10-05T14:59:04+00:00"
+        usd_date = "2026-11-30T00:00:00+00:00"
+        both_date = "2026-11-30T06:00:00+00:00"
+        old_source = "Legacy P2P aggregator"
+        new_source = "Bybit P2P USDT/MMK midpoint"
+
+        with TemporaryDirectory() as tmp:
+            data_dir = Path(tmp) / "data"
+            data_dir.mkdir()
+            self._seed_snapshots(
+                data_dir,
+                {
+                    "market": {
+                        "USD_MMK": 4595,
+                        "USD_THB": 36.3,
+                        "THB_MMK": 126.584,
+                        "collected_at_utc": old_date,
+                        "source": old_source,
+                    }
+                },
+            )
+            usd_only = {"USD_MMK": 5300, "source": new_source}
+            both = {
+                **usd_only,
+                "USD_THB": 35,
+                "THB_MMK": 154.2857,
+                "thb_source": "Bybit sell-ad medians",
+            }
+
+            with (
+                patch.object(common, "DATA_DIR", str(data_dir)),
+                patch.object(common, "utcnow", side_effect=[usd_date, both_date]),
+                patch.object(
+                    update.exchange_rates,
+                    "fetch",
+                    side_effect=[
+                        {"data": {"market": usd_only}, "errors": ["THB unavailable"]},
+                        {"data": {"market": both}, "errors": []},
+                    ],
+                ),
+            ):
+                update.run({"fx"})
+                partial = json.loads((data_dir / "latest.json").read_text())
+                update.run({"fx"})
+                complete = json.loads((data_dir / "latest.json").read_text())
+
+            with (data_dir / "history" / "exchange_rates.csv").open(newline="") as fh:
+                usd_only_row, both_row = csv.DictReader(fh)
+
+        market = partial["fx"]["market"]
+        self.assertEqual(market["USD_MMK"], 5300)
+        self.assertEqual(market["collected_at_utc"], usd_date)
+        self.assertEqual(market["source"], new_source)
+        self.assertEqual(market["THB_MMK"], 126.584)
+        self.assertEqual(market["thb_collected_at_utc"], old_date)
+        self.assertEqual(market["thb_source"], old_source)
+        self.assertEqual(usd_only_row["usd_mmk_market"], "5300")
+        self.assertEqual(usd_only_row["thb_mmk_market"], "")
+        self.assertEqual(usd_only_row["usd_thb_market"], "")
+        self.assertEqual(complete["fx"]["market"]["thb_collected_at_utc"], both_date)
+        self.assertEqual(complete["fx"]["market"]["THB_MMK"], 154.2857)
+        self.assertEqual(both_row["thb_mmk_market"], "154.2857")
+        self.assertEqual(complete["errors"], [])
+
     def test_cash_fx_refresh_is_independent_and_deduplicates_unchanged_history(self):
         with TemporaryDirectory() as tmp:
             data_dir = Path(tmp) / "data"

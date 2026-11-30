@@ -51,6 +51,7 @@ class DashboardModel:
     retail_cash: dict
     fuel: dict
     fx_updated: datetime | None
+    thb_updated: datetime | None
     cash_updated: datetime | None
     fuel_as_of: date | None
     fx_history: list[tuple[datetime, list[float]]]
@@ -151,6 +152,31 @@ def _load_dashboard_model(data_dir: Path) -> DashboardModel:
                         continue
         return None
 
+    def thb_market_updated() -> datetime | None:
+        market_payloads = [
+            ((latest.get("fx") or {}).get("market") or {}),
+            (exchange_rates.get("market") or {}),
+        ]
+        for item in market_payloads:
+            if "thb_collected_at_utc" in item:
+                value = item.get("thb_collected_at_utc")
+                if value:
+                    try:
+                        return _utc_datetime(value)
+                    except (TypeError, ValueError):
+                        continue
+                return None
+
+            if item.get("THB_MMK") is None:
+                continue
+            value = item.get("collected_at_utc")
+            if value:
+                try:
+                    return _utc_datetime(value)
+                except (TypeError, ValueError):
+                    continue
+        return None
+
     def fuel_source_date() -> date | None:
         value = (latest.get("fuel") or {}).get("as_of")
         path = data_dir / "fuel.json"
@@ -218,6 +244,7 @@ def _load_dashboard_model(data_dir: Path) -> DashboardModel:
         if window_start <= point.source_timestamp <= updated
     ]
     fx_updated = fx_section_updated("market")
+    thb_updated = thb_market_updated()
     cash_updated = fx_section_updated("retail_cash")
     return DashboardModel(
         latest=latest,
@@ -227,6 +254,7 @@ def _load_dashboard_model(data_dir: Path) -> DashboardModel:
         retail_cash=(latest.get("fx") or {}).get("retail_cash") or {},
         fuel=latest.get("fuel") or {},
         fx_updated=fx_updated.astimezone(YANGON_TZ) if fx_updated else None,
+        thb_updated=thb_updated.astimezone(YANGON_TZ) if thb_updated else None,
         cash_updated=cash_updated.astimezone(YANGON_TZ) if cash_updated else None,
         fuel_as_of=fuel_source_date(),
         fx_history=fx_history,
@@ -525,8 +553,26 @@ def generate_dashboard(data_dir: Path = DATA_DIR, output_path: Path = OUTPUT_PAT
         fx_updated,
         updated,
         timedelta(hours=6),
-        "P2P · {timestamp} · 6 h",
-        "P2P",
+        (
+            "Bybit P2P · {timestamp} · 6 h"
+            if "bybit" in str(market.get("source") or "").lower()
+            else "P2P · {timestamp} · 6 h"
+        ),
+        (
+            "P2P proxy"
+            if "bybit" in str(market.get("source") or "").lower()
+            else "P2P"
+        ),
+    )
+    thb_note, thb_status = _source_freshness(
+        model.thb_updated,
+        updated,
+        timedelta(hours=6),
+        (
+            f"{market.get('thb_source') or 'THB/MMK cross'} · "
+            "{timestamp} · 6 h"
+        ),
+        str(market.get("thb_source") or "THB/MMK cross"),
     )
     fuel_note = (
         f"Max median · {fuel_as_of.strftime('%d %b')} · daily"
@@ -587,7 +633,7 @@ def generate_dashboard(data_dir: Path = DATA_DIR, output_path: Path = OUTPUT_PAT
 
     cards = [
         (
-            "USD / MMK",
+            "USD / MMK proxy",
             _number(market.get("USD_MMK")),
             market_note,
             BLUE,
@@ -596,9 +642,9 @@ def generate_dashboard(data_dir: Path = DATA_DIR, output_path: Path = OUTPUT_PAT
         (
             "THB / MMK",
             _number(market.get("THB_MMK"), 2),
-            market_note,
+            thb_note,
             BLUE,
-            f"card-note {market_status}".strip(),
+            f"card-note {thb_status}".strip(),
         ),
         (
             "95 octane / L",

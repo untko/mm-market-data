@@ -5,64 +5,72 @@ from scrapers import exchange_rates
 
 
 class ExchangeRateTests(unittest.TestCase):
-    def test_market_from_bybit_uses_sell_ads_and_medians_for_both_pairs(self):
+    def test_fetch_uses_filtered_bybit_bid_ask_and_same_side_thb_cross(self):
         calls = []
-        prices_by_currency = {
-            "MMK": ["5200", "5400", "5300"],
-            "THB": ["34", "36", "35"],
+        prices_by_book = {
+            ("MMK", "0"): ["5000", "5200", "5300", "9000"],
+            ("MMK", "1"): ["5390", "5400", "5700"],
+            ("THB", "1"): ["34", "36", "35"],
         }
 
         def fake_post(url, **kwargs):
             calls.append((url, kwargs))
-            currency = kwargs["json"]["currencyId"]
+            book = kwargs["json"]["currencyId"], kwargs["json"]["side"]
             response = Mock()
-            response.raise_for_status.return_value = None
             response.json.return_value = {
                 "ret_code": 0,
                 "result": {
                     "items": [
                         {"price": price}
-                        for price in prices_by_currency[currency]
+                        for price in prices_by_book[book]
                     ]
                 },
             }
             return response
 
-        with patch("scrapers.exchange_rates.requests.post", side_effect=fake_post):
-            market = exchange_rates._market_from_bybit()
+        with (
+            patch("scrapers.exchange_rates.requests.post", side_effect=fake_post),
+            patch.object(exchange_rates, "_official_cbm", return_value={"USD_MMK": 2100}),
+            patch.object(exchange_rates, "_interbank", return_value={"USD_THB": 33.6}),
+            patch.object(exchange_rates, "_market_from_superrich") as legacy,
+        ):
+            result = exchange_rates.fetch()
 
-        self.assertEqual(len(calls), 2)
+        legacy.assert_not_called()
         self.assertEqual(
-            [kwargs["json"]["currencyId"] for _, kwargs in calls],
-            ["MMK", "THB"],
+            [(kw["json"]["currencyId"], kw["json"]["side"]) for _, kw in calls],
+            [("MMK", "0"), ("MMK", "1"), ("THB", "1")],
         )
         for url, kwargs in calls:
             self.assertEqual(url, exchange_rates.BYBIT_P2P_URL)
             self.assertEqual(kwargs["json"]["tokenId"], "USDT")
-            self.assertEqual(kwargs["json"]["side"], "1")
-            self.assertEqual(kwargs["json"]["size"], "10")
+            self.assertEqual(kwargs["json"]["size"], "20")
             self.assertEqual(kwargs["timeout"], exchange_rates.common.TIMEOUT)
 
+        self.assertEqual(result["errors"], [])
         self.assertEqual(
-            market,
+            result["data"]["market"],
             {
-                "USD_MMK": 5300.0,
+                "USD_MMK": 5345.0,
+                "usdt_mmk_bid": 5300.0,
+                "usdt_mmk_ask": 5390.0,
                 "USD_THB": 35.0,
-                "THB_MMK": 151.4286,
-                "ads_sampled": 3,
+                "THB_MMK": 154.0,
+                "ads_sampled": 7,
+                "bid_ads_sampled": 4,
+                "ask_ads_sampled": 3,
+                "bid_ads_used": 2,
+                "ask_ads_used": 2,
                 "thb_ads_sampled": 3,
-                "source": "Bybit P2P USDT sell ads (median of up to 10 ads per pair)",
+                "source": "Bybit P2P USDT/MMK midpoint (filtered best bid/ask)",
+                "thb_source": "Bybit P2P USDT sell-ad medians",
             },
         )
 
-    def test_market_from_bybit_rejects_a_missing_pair(self):
-        requested_currencies = []
-
+    def test_fetch_keeps_bybit_usd_mmk_when_thb_has_no_ads(self):
         def fake_post(url, **kwargs):
             currency = kwargs["json"]["currencyId"]
-            requested_currencies.append(currency)
             response = Mock()
-            response.raise_for_status.return_value = None
             response.json.return_value = {
                 "ret_code": 0,
                 "result": {
@@ -71,52 +79,43 @@ class ExchangeRateTests(unittest.TestCase):
             }
             return response
 
-        with patch(
-            "scrapers.exchange_rates.requests.post",
-            side_effect=fake_post,
-        ), self.assertRaisesRegex(RuntimeError, "no USDT/THB sell ads"):
-            exchange_rates._market_from_bybit()
+        with (
+            patch("scrapers.exchange_rates.requests.post", side_effect=fake_post),
+            patch.object(exchange_rates, "_official_cbm", return_value={"USD_MMK": 2100}),
+            patch.object(exchange_rates, "_interbank", return_value={"USD_THB": 33.6}),
+        ):
+            result = exchange_rates.fetch()
 
-        self.assertEqual(requested_currencies, ["MMK", "THB"])
+        self.assertEqual(result["data"]["market"]["USD_MMK"], 5300.0)
+        self.assertNotIn("THB_MMK", result["data"]["market"])
+        self.assertEqual(
+            result["errors"], ["market_thb_bybit: Bybit P2P returned no USDT/THB sell ads"]
+        )
 
-    def test_fetch_tries_complete_bybit_market_before_partial_binance(self):
-        bybit_market = {
+    def test_fetch_falls_back_when_bybit_has_no_mmk_bids(self):
+        legacy_market = {
             "USD_MMK": 5300.0,
             "USD_THB": 35.0,
             "THB_MMK": 151.4286,
-            "source": "Bybit P2P",
+            "source": "Legacy P2P aggregator",
         }
-
-        def unavailable_superrich():
-            raise RuntimeError("unavailable")
-
-        def fetch_bybit():
-            return bybit_market
+        response = Mock()
+        response.json.return_value = {"ret_code": 0, "result": {"items": []}}
 
         with (
-            patch(
-                "scrapers.exchange_rates._market_from_superrich",
-                new=unavailable_superrich,
-            ),
-            patch(
-                "scrapers.exchange_rates._market_from_bybit",
-                new=fetch_bybit,
-            ),
-            patch("scrapers.exchange_rates._market_from_binance") as binance_market,
-            patch(
-                "scrapers.exchange_rates._official_cbm",
-                return_value={"USD_MMK": 2100.0},
-            ),
-            patch(
-                "scrapers.exchange_rates._interbank",
-                return_value={"USD_THB": 35.0},
-            ),
+            patch.object(exchange_rates.requests, "post", return_value=response),
+            patch.object(exchange_rates, "_market_from_superrich", return_value=legacy_market),
+            patch.object(exchange_rates, "_market_from_binance") as binance_market,
+            patch.object(exchange_rates, "_official_cbm", return_value={"USD_MMK": 2100.0}),
+            patch.object(exchange_rates, "_interbank", return_value={"USD_THB": 35.0}),
         ):
             result = exchange_rates.fetch()
 
         binance_market.assert_not_called()
-        self.assertEqual(result["data"]["market"], bybit_market)
-        self.assertEqual(result["errors"], ["unavailable_superrich: unavailable"])
+        self.assertEqual(result["data"]["market"], legacy_market)
+        self.assertEqual(
+            result["errors"], ["_market_from_bybit: Bybit P2P returned no USDT/MMK buy ads"]
+        )
 
     def test_fetch_retail_cash_uses_ohrich_hq_quotes_and_publish_time(self):
         ohrich_payload = [

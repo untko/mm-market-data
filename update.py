@@ -26,9 +26,26 @@ def _snapshot(relpath: str) -> dict | None:
 
 def _merged_fx(existing: dict | None, fetched: dict) -> dict:
     merged = dict(existing or {})
-    for key in ("market", "official_reference", "interbank", "retail_cash"):
+    for key in ("official_reference", "interbank", "retail_cash"):
         if fetched.get(key) is not None:
             merged[key] = fetched[key]
+    if fetched.get("market") is not None:
+        previous_market = merged.get("market") or {}
+        market = dict(fetched["market"])
+        if market.get("THB_MMK") is not None:
+            market["thb_collected_at_utc"] = market["collected_at_utc"]
+            market.setdefault("thb_source", market.get("source"))
+        elif previous_market.get("THB_MMK") is not None:
+            for key in ("THB_MMK", "USD_THB", "thb_ads_sampled"):
+                if key in previous_market:
+                    market[key] = previous_market[key]
+            market["thb_collected_at_utc"] = previous_market.get(
+                "thb_collected_at_utc", previous_market.get("collected_at_utc")
+            )
+            market["thb_source"] = previous_market.get(
+                "thb_source", previous_market.get("source")
+            )
+        merged["market"] = market
     market = merged.get("market") or {}
     official = merged.get("official_reference") or {}
     if market.get("USD_MMK") and official.get("USD_MMK"):
@@ -46,6 +63,7 @@ def _previous_errors(latest: dict, exchange_rates_snapshot: dict) -> dict[str, l
     # recorded in either document before switching to independent topic status.
     prefixes = {
         "_market_from_": "fx",
+        "market_thb_bybit:": "fx",
         "official_cbm:": "fx",
         "interbank:": "fx",
         "retail_cash_": "cash-fx",
