@@ -1,5 +1,5 @@
 {
-  "updated_at_utc": "2026-11-30T08:43:59+00:00",
+  "updated_at_utc": "2026-11-30T10:21:03+00:00",
   "market": {
     "USD_MMK": 5338.5,
     "usdt_mmk_bid": 5320.0,
@@ -35,30 +35,30 @@
       "USD": {
         "pair": "USD/THB",
         "denomination": "100",
-        "buy_thb_per_unit": 33.78,
-        "sell_thb_per_unit": 33.85,
-        "midpoint_thb_per_unit": 33.815
+        "buy_thb_per_unit": 33.79,
+        "sell_thb_per_unit": 33.83,
+        "midpoint_thb_per_unit": 33.81
       },
       "GBP": {
         "pair": "GBP/THB",
         "denomination": "50",
-        "buy_thb_per_unit": 44.15,
-        "sell_thb_per_unit": 44.3,
-        "midpoint_thb_per_unit": 44.225
+        "buy_thb_per_unit": 44.1,
+        "sell_thb_per_unit": 44.25,
+        "midpoint_thb_per_unit": 44.175
       },
       "EUR": {
         "pair": "EUR/THB",
         "denomination": "500-100",
-        "buy_thb_per_unit": 36.85,
-        "sell_thb_per_unit": 36.95,
-        "midpoint_thb_per_unit": 36.9
+        "buy_thb_per_unit": 36.8,
+        "sell_thb_per_unit": 36.9,
+        "midpoint_thb_per_unit": 36.85
       },
       "JPY": {
         "pair": "JPY/THB",
         "denomination": "10000-5000",
-        "buy_thb_per_unit": 0.2125,
-        "sell_thb_per_unit": 0.2135,
-        "midpoint_thb_per_unit": 0.213
+        "buy_thb_per_unit": 0.212,
+        "sell_thb_per_unit": 0.213,
+        "midpoint_thb_per_unit": 0.2125
       },
       "CNY": {
         "pair": "CNY/THB",
@@ -68,10 +68,10 @@
         "midpoint_thb_per_unit": 5.1
       }
     },
-    "source_updated_at_raw": "2026-11-30 12:31:15.0",
-    "source_updated_at_utc": "2026-11-30T05:31:15+00:00",
+    "source_updated_at_raw": "2026-11-30 17:15:45.0",
+    "source_updated_at_utc": "2026-11-30T10:15:45+00:00",
     "source": "SuperRich Thailand retail cash exchange",
-    "collected_at_utc": "2026-11-30T05:59:37+00:00"
+    "collected_at_utc": "2026-11-30T10:21:03+00:00"
   },
   "errors": [
     "market_thb_bybit: Bybit P2P returned no USDT/THB sell ads",
