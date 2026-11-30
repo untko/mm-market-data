@@ -18,7 +18,7 @@ public historical P2P series exists.
 
 | Dataset | What you get | Update cadence |
 | --- | --- | --- |
-| **MMK market FX** | USD/MMK proxy from USDT/MMK ads and a THB/MMK cross when both sell books are available | every 6 h |
+| **MMK market FX** | USD/MMK proxy from USDT/MMK ads and a THB/MMK cross, with an aggregate fallback when the Bybit THB book is empty | every 6 h |
 | **THB retail cash FX** | OH! RiCH Superrich Thailand buy/sell quotes for USD, GBP, EUR, JPY, and CNY banknotes | daily |
 | **Official vs market spread** | CBM fixed rate next to the market rate, with spread % | every 6 h |
 | **Fuel** | Max Energy gasoline (octane-95) & diesel median station prices in MMK/litre, + USD equivalents | daily |
@@ -27,8 +27,8 @@ public historical P2P series exists.
 
 | Source | Used for | Notes |
 | --- | --- | --- |
-| [Bybit P2P](https://www.bybit.com/en/p2p/buy/USDT/MMK) | Primary USD/MMK proxy and optional THB/MMK cross | Reads up to 20 ads per USDT/MMK side, trims quotes more than 3% from that side's median, then averages the best remaining bid and ask. THB/MMK uses the MMK and THB sell medians |
-| `superrich.tech/api/p2p-rates` | USD/MMK, USD/THB market-rate fallback | Legacy Binance P2P aggregator retained as a fallback |
+| [Bybit P2P](https://www.bybit.com/en/p2p/buy/USDT/MMK) | Primary USD/MMK proxy and preferred THB/MMK cross | Reads up to 20 ads per USDT/MMK side, removes quotes more than 3% from that side's median, then averages the highest remaining buy and lowest remaining sell. The THB cross uses the lowest remaining MMK sell over the median USDT/THB sell price |
+| `superrich.tech/api/p2p-rates` | USD/MMK and USD/THB market-rate fallback | Legacy Binance P2P aggregator. Its THB/MMK cross refreshes independently when Bybit has no THB sell ads |
 | [OH! RiCH Superrich Thailand](https://www.ohrich.com/rate/) | USD/THB, GBP/THB, EUR/THB, JPY/THB, CNY/THB retail cash quotes | Sindhorn Tower head-office rates for the primary published banknote denomination |
 | Binance P2P API (direct) | USD/MMK fallback | Median of top 10 USDT-sell ads; skipped automatically when geo-blocked |
 | Central Bank of Myanmar API | official reference rate | For the spread calculation only |

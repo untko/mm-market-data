@@ -67,7 +67,7 @@ class ExchangeRateTests(unittest.TestCase):
             },
         )
 
-    def test_fetch_keeps_bybit_usd_mmk_when_thb_has_no_ads(self):
+    def test_fetch_uses_legacy_thb_cross_when_bybit_thb_book_is_empty(self):
         def fake_post(url, **kwargs):
             currency = kwargs["json"]["currencyId"]
             response = Mock()
@@ -81,13 +81,29 @@ class ExchangeRateTests(unittest.TestCase):
 
         with (
             patch("scrapers.exchange_rates.requests.post", side_effect=fake_post),
+            patch.object(
+                exchange_rates,
+                "_market_from_superrich",
+                return_value={
+                    "USD_MMK": 4595.0,
+                    "USD_THB": 36.3,
+                    "THB_MMK": 126.584,
+                    "source": "superrich.tech (aggregated Binance P2P USDT ads)",
+                },
+            ) as superrich,
             patch.object(exchange_rates, "_official_cbm", return_value={"USD_MMK": 2100}),
             patch.object(exchange_rates, "_interbank", return_value={"USD_THB": 33.6}),
         ):
             result = exchange_rates.fetch()
 
+        superrich.assert_called_once_with()
         self.assertEqual(result["data"]["market"]["USD_MMK"], 5300.0)
-        self.assertNotIn("THB_MMK", result["data"]["market"])
+        self.assertEqual(result["data"]["market"]["THB_MMK"], 126.584)
+        self.assertEqual(result["data"]["market"]["USD_THB"], 36.3)
+        self.assertEqual(
+            result["data"]["market"]["thb_source"],
+            "superrich.tech (aggregated Binance P2P USDT ads)",
+        )
         self.assertEqual(
             result["errors"], ["market_thb_bybit: Bybit P2P returned no USDT/THB sell ads"]
         )

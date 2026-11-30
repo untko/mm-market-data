@@ -36,5 +36,7 @@ the midpoint. This is a fresh calculation from the live Bybit book, not YGN's
 separate hourly ETCurrency index.
 
 The collector requests up to 20 ads from each MMK side. It can refresh USD/MMK
-without a THB book. The THB/MMK cross keeps a separate observation time, and a
-missing THB sell book leaves that field at its last known value.
+without a THB book. It prefers a Bybit THB sell book for the THB/MMK cross and
+uses the legacy aggregate when that book is empty. The THB/MMK cross keeps a
+separate observation time; if both sources fail, the dashboard retains and
+dates the last known value separately.

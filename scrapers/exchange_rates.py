@@ -260,6 +260,17 @@ def fetch() -> dict:
             market.update(_bybit_thb_cross(market["usdt_mmk_ask"]))
         except Exception as exc:  # noqa: BLE001 - USD/MMK can refresh independently
             errors.append(f"market_thb_bybit: {exc}")
+            try:
+                thb_fallback = _market_from_superrich()
+                market.update(
+                    {
+                        "USD_THB": thb_fallback["USD_THB"],
+                        "THB_MMK": thb_fallback["THB_MMK"],
+                        "thb_source": thb_fallback["source"],
+                    }
+                )
+            except Exception as fallback_exc:  # noqa: BLE001
+                errors.append(f"market_thb_superrich: {fallback_exc}")
 
     official = None
     try:
