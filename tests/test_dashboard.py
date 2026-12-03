@@ -8,6 +8,10 @@ import dashboard
 
 
 class DashboardTests(unittest.TestCase):
+    def test_trend_axis_bounds_round_to_readable_increments(self):
+        self.assertEqual(dashboard._rounded_axis_bounds(1705, 5788), (1000, 6000))
+        self.assertEqual(dashboard._rounded_axis_bounds(3571, 4749), (3400, 4800))
+
     def test_generates_readme_dashboard_from_committed_snapshots(self):
         with TemporaryDirectory() as tmp:
             data_dir = Path(tmp) / "data"

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
+import math
 from collections import Counter
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
@@ -388,6 +389,21 @@ def _cash_fx_panel(
     return "".join(parts)
 
 
+def _rounded_axis_bounds(low: float, high: float) -> tuple[float, float]:
+    interval = (high - low) / 4
+    magnitude = 10 ** math.floor(math.log10(interval))
+    fraction = interval / magnitude
+    if fraction < 1.5:
+        step = magnitude
+    elif fraction < 3.5:
+        step = 2 * magnitude
+    elif fraction < 7.5:
+        step = 5 * magnitude
+    else:
+        step = 10 * magnitude
+    return math.floor(low / step) * step, math.ceil(high / step) * step
+
+
 def _trend_panel(
     x,
     width,
@@ -439,6 +455,7 @@ def _trend_panel(
     else:
         padding = (max_value - min_value) * 0.12
     low, high = min_value - padding, max_value + padding
+    low, high = _rounded_axis_bounds(low, high)
 
     plot_x = x + 52
     plot_y = y + 92
