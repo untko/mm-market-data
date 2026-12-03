@@ -17,21 +17,17 @@ DATA_DIR = ROOT / "data"
 OUTPUT_PATH = ROOT / "dashboard" / "market-trends.svg"
 
 WIDTH = 1200
-HEIGHT = 840
+HEIGHT = 920
 MIN_TREND_POINTS = 8
 YANGON_TZ = timezone(timedelta(hours=6, minutes=30))
 CASH_CURRENCIES = ("USD", "GBP", "EUR", "JPY", "CNY")
-TREND_Y = 398
-TREND_HEIGHT = 352
+TREND_Y = 493
 
-INK = "#172033"
-MUTED = "#64748b"
-GRID = "#dbe3ef"
-PANEL = "#ffffff"
-BACKGROUND = "#f6f8fc"
-BLUE = "#2563eb"
-ORANGE = "#e87817"
-TEAL = "#0f9d75"
+BACKGROUND = "#f3f2ec"
+BLUE = "#126e66"
+ORANGE = "#b45837"
+TEAL = "#70807b"
+DIESEL = "#52667b"
 
 
 @dataclass(frozen=True)
@@ -274,18 +270,6 @@ def _text(x, y, content, css_class="", anchor="start") -> str:
     )
 
 
-def _card(x, width, title, value, note, accent, note_class="card-note") -> str:
-    return "".join(
-        [
-            f'<rect x="{x}" y="82" width="{width}" height="112" rx="12" class="panel"/>',
-            f'<rect x="{x}" y="82" width="{width}" height="4" rx="2" fill="{accent}"/>',
-            _text(x + 16, 111, title, "card-label"),
-            _text(x + 16, 151, value, "card-value"),
-            _text(x + 16, 178, note, note_class),
-        ]
-    )
-
-
 def _source_freshness(
     source_updated: datetime | None,
     dashboard_updated: datetime,
@@ -348,8 +332,7 @@ def _cash_fx_panel(
     dashboard_updated: datetime,
     cash_history: dict[str, list[tuple[datetime, float]]],
 ) -> str:
-    y = 218
-    height = 156
+    y = 300
     quotes = retail_cash.get("quotes") or {}
     freshness, freshness_class = _source_freshness(
         collected_at,
@@ -361,45 +344,45 @@ def _cash_fx_panel(
     if not quotes:
         freshness, freshness_class = "Daily · unavailable", "unknown"
     parts = [
-        f'<rect x="32" y="{y}" width="1136" height="{height}" rx="12" class="panel"/>',
-        _text(50, y + 31, "SuperRich Thailand cash FX", "panel-title"),
+        _text(40, y + 28, "SuperRich Thailand cash FX", "section-title"),
         _text(
-            50,
-            y + 53,
+            40,
+            y + 51,
             "THB per foreign currency unit · buy price · 30-day sparkline",
             "panel-subtitle",
         ),
         _text(
-            1150,
-            y + 31,
+            1160,
+            y + 28,
             freshness,
             f"freshness {freshness_class}".strip(),
             "end",
         ),
+        f'<line x1="40" y1="{y + 66}" x2="1160" y2="{y + 66}" class="rule"/>',
     ]
-    cell_width = 220
+    cell_width = 224
     for index, currency in enumerate(CASH_CURRENCIES):
         quote = quotes.get(currency) or {}
-        x = 50 + index * cell_width
+        x = 40 + index * cell_width
         if index:
-            separator_x = x - 14
+            separator_x = x - 16
             parts.append(
-                f'<line x1="{separator_x}" y1="{y + 68}" x2="{separator_x}" '
-                f'y2="{y + 137}" class="grid"/>'
+                f'<line x1="{separator_x}" y1="{y + 78}" x2="{separator_x}" '
+                f'y2="{y + 158}" class="rule"/>'
             )
         pair = str(quote.get("pair") or f"{currency}/THB").replace("/", " / ")
         buying = quote.get("buy_thb_per_unit")
         decimals = 4 if currency == "JPY" else 2
         parts.extend(
             [
-                _text(x, y + 82, pair, "cash-pair"),
+                _text(x, y + 92, pair, "cash-pair"),
                 _text(
                     x,
-                    y + 111,
+                    y + 122,
                     f"Buy {_number(buying, decimals)}",
                     "cash-value",
                 ),
-                _sparkline(cash_history.get(currency, []), x, y + 120, cell_width - 34, 28),
+                _sparkline(cash_history.get(currency, []), x, y + 132, cell_width - 32, 24),
             ]
         )
     return "".join(parts)
@@ -414,10 +397,8 @@ def _trend_panel(
     reference: tuple[str, float, str] | None = None,
 ) -> str:
     y = TREND_Y
-    height = TREND_HEIGHT
     parts = [
-        f'<rect x="{x}" y="{y}" width="{width}" height="{height}" rx="12" class="panel"/>',
-        _text(x + 18, y + 31, title, "panel-title"),
+        _text(x + 18, y + 30, title, "chart-title"),
         _text(x + 18, y + 53, subtitle, "panel-subtitle"),
     ]
     point_count = max((len(item.points) for item in series), default=0)
@@ -425,8 +406,8 @@ def _trend_panel(
         parts.append(
             _text(
                 x + width - 18,
-                y + 53,
-                f"{point_count}/{MIN_TREND_POINTS} observations",
+                y + 30,
+                f"{point_count} of {MIN_TREND_POINTS} minimum observations",
                 "freshness",
                 "end",
             )
@@ -434,10 +415,10 @@ def _trend_panel(
     if point_count == 0:
         parts.extend(
             [
-                _text(x + width / 2, y + 176, "No trend observations", "empty-title", "middle"),
+                _text(x + width / 2, y + 190, "No trend observations", "empty-title", "middle"),
                 _text(
                     x + width / 2,
-                    y + 204,
+                    y + 216,
                     "No observations in the last 30 days",
                     "empty-note",
                     "middle",
@@ -460,9 +441,9 @@ def _trend_panel(
     low, high = min_value - padding, max_value + padding
 
     plot_x = x + 52
-    plot_y = y + 88
+    plot_y = y + 92
     plot_width = width - 72
-    plot_height = height - 132
+    plot_height = 220
 
     def x_for_timestamp(timestamp):
         span = (max_time - min_time).total_seconds() or 1
@@ -473,12 +454,12 @@ def _trend_panel(
 
     for ratio in (0, 0.5, 1):
         line_y = plot_y + ratio * plot_height
+        tick_value = high - ratio * (high - low)
         parts.append(
             f'<line x1="{plot_x}" y1="{line_y:.1f}" x2="{plot_x + plot_width}" '
-            f'y2="{line_y:.1f}" class="grid"/>'
+            f'y2="{line_y:.1f}" class="rule"/>'
         )
-    parts.append(_text(plot_x - 8, plot_y + 4, _number(high), "axis", "end"))
-    parts.append(_text(plot_x - 8, plot_y + plot_height + 4, _number(low), "axis", "end"))
+        parts.append(_text(plot_x - 10, line_y + 4, _number(tick_value), "axis", "end"))
     parts.append(_text(plot_x, plot_y + plot_height + 24, min_time.strftime("%d %b"), "axis"))
     parts.append(
         _text(
@@ -513,22 +494,21 @@ def _trend_panel(
             f'<circle cx="{x_for_timestamp(last_ts):.1f}" '
             f'cy="{y_for_value(last_value):.1f}" r="4" fill="{item.color}"/>'
         )
-        if len(series) > 1 or reference is not None:
-            legend_x = x + 18 + series_index * 126
-            legend_y = y + 77
-            parts.append(
-                f'<line x1="{legend_x}" y1="{legend_y}" x2="{legend_x + 22}" y2="{legend_y}" '
-                f'stroke="{item.color}" stroke-width="2.5"{dash_attr}/>'
-            )
-            parts.append(_text(legend_x + 29, legend_y + 4, item.label, "legend"))
-    if reference is not None:
-        legend_x = x + 18 + len(series) * 126
+        legend_x = x + 18 + series_index * 142
         legend_y = y + 77
         parts.append(
-            f'<line x1="{legend_x}" y1="{legend_y}" x2="{legend_x + 22}" y2="{legend_y}" '
+            f'<line x1="{legend_x}" y1="{legend_y}" x2="{legend_x + 24}" y2="{legend_y}" '
+            f'stroke="{item.color}" stroke-width="2.5"{dash_attr}/>'
+        )
+        parts.append(_text(legend_x + 32, legend_y + 5, item.label, "legend"))
+    if reference is not None:
+        legend_x = x + 18 + len(series) * 142
+        legend_y = y + 77
+        parts.append(
+            f'<line x1="{legend_x}" y1="{legend_y}" x2="{legend_x + 24}" y2="{legend_y}" '
             f'stroke="{reference[2]}" stroke-width="1.5" stroke-dasharray="4 4"/>'
         )
-        parts.append(_text(legend_x + 29, legend_y + 4, reference[0], "legend"))
+        parts.append(_text(legend_x + 32, legend_y + 5, reference[0], "legend"))
     return "".join(parts)
 
 
@@ -548,7 +528,12 @@ def generate_dashboard(data_dir: Path = DATA_DIR, output_path: Path = OUTPUT_PAT
     fuel_provenance = model.fuel_provenance
 
     updated_yangon = updated.astimezone(YANGON_TZ)
-    status = "No source errors" if not latest.get("errors") else f"{len(latest['errors'])} source error(s)"
+    error_count = len(latest.get("errors") or [])
+    status = (
+        "No source errors"
+        if not error_count
+        else f"{error_count} source error{'s' if error_count != 1 else ''}"
+    )
     market_note, market_status = _source_freshness(
         fx_updated,
         updated,
@@ -587,91 +572,80 @@ def generate_dashboard(data_dir: Path = DATA_DIR, output_path: Path = OUTPUT_PAT
         elif fuel_age > timedelta(days=1):
             fuel_note = f"Stale · last {fuel_as_of.strftime('%d %b')} · daily"
             fuel_status = "stale"
+    market_source = str(market.get("source") or "P2P market")
+    status_class = "status error" if error_count else "status"
     svg = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" viewBox="0 0 {WIDTH} {HEIGHT}" role="img">',
         "<title>Myanmar market dashboard</title>",
         "<desc>Latest Myanmar P2P, official reference, SuperRich Thailand cash exchange, and fuel values with thirty-day trends.</desc>",
         """<style>
-            text { font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #172033; }
-            .panel { fill: #ffffff; stroke: #dbe3ef; stroke-width: 1; }
+            text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", ui-sans-serif, system-ui, sans-serif; fill: #202c2a; font-variant-numeric: tabular-nums; }
             .title { font-size: 25px; font-weight: 700; }
-            .freshness { font-size: 12px; fill: #64748b; }
-            .status { font-size: 12px; fill: #2563eb; font-weight: 600; }
-            .card-label { font-size: 12px; fill: #64748b; font-weight: 600; }
-            .card-value { font-size: 25px; font-weight: 700; }
-            .card-note { font-size: 11px; fill: #64748b; }
-            .stale { fill: #b45309; font-weight: 700; }
-            .cash-pair { font-size: 12px; fill: #64748b; font-weight: 650; }
-            .cash-value { font-size: 17px; font-weight: 700; }
-            .cash-note { font-size: 11px; fill: #64748b; }
-            .sparkline { stroke: #2563eb; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-            .sparkline-dot { fill: #2563eb; }
-            .sparkline-baseline { stroke: #dbe3ef; stroke-width: 1; }
-            .cash-sparkline-empty { font-size: 12px; fill: #94a3b8; }
-            .panel-title { font-size: 16px; font-weight: 700; }
-            .panel-subtitle { font-size: 11px; fill: #64748b; }
-            .empty-title { font-size: 16px; font-weight: 650; fill: #64748b; }
-            .empty-note { font-size: 12px; fill: #94a3b8; }
-            .axis { font-size: 10px; fill: #64748b; font-family: ui-monospace, SFMono-Regular, monospace; }
-            .legend { font-size: 10px; fill: #64748b; }
-            .grid { stroke: #dbe3ef; stroke-width: 1; }
-            .footer { font-size: 11px; fill: #64748b; }
+            .freshness { font-size: 13px; fill: #596561; }
+            .status { font-size: 13px; fill: #126e66; font-weight: 650; }
+            .status.error, .stale { fill: #9b512f; font-weight: 700; }
+            .metric-label { font-size: 14px; fill: #596561; font-weight: 650; letter-spacing: 0.04em; }
+            .primary-value { font-size: 58px; font-weight: 750; }
+            .metric-value { font-size: 25px; font-weight: 700; }
+            .metric-note { font-size: 12px; fill: #596561; }
+            .metric-note.stale { fill: #9b512f; font-weight: 700; }
+            .cash-pair { font-size: 14px; fill: #596561; font-weight: 650; }
+            .cash-value { font-size: 20px; font-weight: 700; }
+            .sparkline { stroke: #126e66; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+            .sparkline-dot { fill: #126e66; }
+            .sparkline-baseline { stroke: #d5d9d2; stroke-width: 1; }
+            .cash-sparkline-empty { font-size: 13px; fill: #596561; }
+            .section-title { font-size: 20px; font-weight: 700; }
+            .chart-title { font-size: 20px; font-weight: 700; }
+            .panel-subtitle { font-size: 13px; fill: #596561; }
+            .empty-title { font-size: 17px; font-weight: 650; fill: #596561; }
+            .empty-note { font-size: 14px; fill: #596561; }
+            .axis { font-size: 12px; fill: #596561; font-family: ui-monospace, SFMono-Regular, monospace; }
+            .legend { font-size: 13px; fill: #384642; }
+            .rule { stroke: #d5d9d2; stroke-width: 1; }
+            .footer { font-size: 12px; fill: #596561; }
         </style>""",
-        f'<rect width="{WIDTH}" height="{HEIGHT}" rx="16" fill="{BACKGROUND}"/>',
-        _text(32, 46, "Myanmar market dashboard", "title"),
-        _text(32, 67, status, "status"),
+        f'<rect width="{WIDTH}" height="{HEIGHT}" rx="8" fill="{BACKGROUND}"/>',
+        _text(40, 47, "Myanmar market dashboard", "title"),
+        _text(40, 69, status, status_class),
         _text(
-            WIDTH - 32,
-            46,
+            WIDTH - 40,
+            47,
             f"Snapshot generated {updated_yangon.strftime('%d %b %Y, %H:%M')} MMT",
             "freshness",
             "end",
         ),
-        _text(WIDTH - 32, 67, "30-day view · source-specific cadence", "freshness", "end"),
+        _text(WIDTH - 40, 69, "30-day view · source-specific cadence", "freshness", "end"),
+        '<line x1="40" y1="86" x2="1160" y2="86" class="rule"/>',
+        _text(40, 120, "USD / MMK proxy", "metric-label"),
+        _text(40, 185, _number(market.get("USD_MMK")), "primary-value"),
+        _text(40, 219, market_source, "metric-note"),
+        _text(40, 244, market_note, f"metric-note {market_status}".strip()),
+        '<line x1="620" y1="104" x2="620" y2="263" class="rule"/>',
+        _text(652, 125, "THB / MMK", "metric-label"),
+        _text(652, 165, _number(market.get("THB_MMK"), 2), "metric-value"),
+        _text(652, 211, thb_note, f"metric-note {thb_status}".strip()),
+        _text(850, 125, "95 octane / L", "metric-label"),
+        _text(850, 165, _number(fuel.get("gasoline_95_mmk_per_litre_market")), "metric-value"),
+        _text(1008, 125, "Diesel / L", "metric-label"),
+        _text(1008, 165, _number(fuel.get("diesel_mmk_per_litre_market")), "metric-value"),
+        _text(850, 235, fuel_note, f"metric-note {fuel_status}".strip()),
+        '<line x1="40" y1="280" x2="1160" y2="280" class="rule"/>',
     ]
-
-    cards = [
-        (
-            "USD / MMK proxy",
-            _number(market.get("USD_MMK")),
-            market_note,
-            BLUE,
-            f"card-note {market_status}".strip(),
-        ),
-        (
-            "THB / MMK",
-            _number(market.get("THB_MMK"), 2),
-            thb_note,
-            BLUE,
-            f"card-note {thb_status}".strip(),
-        ),
-        (
-            "95 octane / L",
-            _number(fuel.get("gasoline_95_mmk_per_litre_market")),
-            fuel_note,
-            ORANGE,
-            f"card-note {fuel_status}".strip(),
-        ),
-        (
-            "Diesel / L",
-            _number(fuel.get("diesel_mmk_per_litre_market")),
-            fuel_note,
-            BLUE,
-            f"card-note {fuel_status}".strip(),
-        ),
-    ]
-    for index, card in enumerate(cards):
-        svg.append(_card(32 + index * 288, 272, *card))
 
     svg.append(
         _cash_fx_panel(retail_cash, cash_updated, updated, model.cash_history)
     )
+    svg.extend(
+        [
+            '<line x1="40" y1="474" x2="1160" y2="474" class="rule"/>',
+            '<line x1="600" y1="493" x2="600" y2="841" class="rule"/>',
+        ]
+    )
 
     official_mmk = official.get("USD_MMK")
     fx_subtitle = "Last 30 days · P2P market with CBM reference · MMK per USD"
-    if len(fx_history) < MIN_TREND_POINTS:
-        fx_subtitle += f" · {len(fx_history)} observation{'' if len(fx_history) == 1 else 's'}"
     svg.append(
         _trend_panel(
             32,
@@ -708,7 +682,7 @@ def generate_dashboard(data_dir: Path = DATA_DIR, output_path: Path = OUTPUT_PAT
                 TrendSeries(
                     "Diesel",
                     [(ts, values[1]) for ts, values in fuel_history_points],
-                    BLUE,
+                    DIESEL,
                     "6 4",
                 ),
             ],
@@ -718,17 +692,18 @@ def generate_dashboard(data_dir: Path = DATA_DIR, output_path: Path = OUTPUT_PAT
         [
             _text(
                 32,
-                810,
+                895,
                 "Sources: P2P market rates · SuperRich Thailand · Max Energy Myanmar",
                 "footer",
             ),
             _text(
                 WIDTH - 32,
-                810,
+                895,
                 "Generated from committed JSON and CSV history",
                 "footer",
                 "end",
             ),
+            '<line x1="40" y1="870" x2="1160" y2="870" class="rule"/>',
             "</svg>",
         ]
     )

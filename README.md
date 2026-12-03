@@ -6,7 +6,7 @@ committed back to this repo, so the `data/` folder doubles as a free JSON API vi
 
 ## At a glance
 
-[![Myanmar market dashboard](dashboard/market-trends.svg)](data/latest.json)
+[![Open the Myanmar market dashboard, with exchange rates and fuel trends](dashboard/market-trends.svg)](dashboard/market-trends.svg)
 
 [Open the latest JSON snapshot](data/latest.json) · The graphic compares the latest P2P observation
 with the CBM reference and shows fuel and retail-cash context at a glance.

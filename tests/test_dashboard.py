@@ -119,7 +119,7 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Market USD / MMK trend", svg)
         self.assertIn("P2P market", svg)
         self.assertIn("CBM official", svg)
-        self.assertIn("2 observations", svg)
+        self.assertIn("2 of 8 minimum observations", svg)
         self.assertIn("<polyline", svg)
         self.assertIn("1 scheduled", svg)
 
@@ -230,7 +230,7 @@ class DashboardTests(unittest.TestCase):
             dashboard.generate_dashboard(data_dir=data_dir, output_path=output)
             svg = output.read_text()
 
-        self.assertIn('class="card-note stale"', svg)
+        self.assertIn('class="metric-note stale"', svg)
         self.assertEqual(svg.count("Stale · last 05 Oct 2026, 21:29 MMT"), 2)
         self.assertIn('class="freshness stale"', svg)
         self.assertIn("Stale · last 27 Aug 2026, 18:20 MMT", svg)
@@ -421,8 +421,8 @@ class DashboardTests(unittest.TestCase):
             dashboard.generate_dashboard(data_dir=data_dir, output_path=output)
             svg = output.read_text()
 
-        self.assertEqual(svg.count('class="card-note stale"'), 2)
-        self.assertEqual(svg.count("Stale · last 28 Nov · daily"), 2)
+        self.assertEqual(svg.count('class="metric-note stale"'), 1)
+        self.assertEqual(svg.count("Stale · last 28 Nov · daily"), 1)
 
     def test_fx_trend_includes_official_reference_after_history_is_established(self):
         with TemporaryDirectory() as tmp:
