@@ -1,16 +1,16 @@
 {
-  "updated_at_utc": "2026-12-04T08:03:14+00:00",
+  "updated_at_utc": "2026-12-04T21:00:24+00:00",
   "market": {
-    "USD_MMK": 5312.5,
-    "usdt_mmk_bid": 5294.0,
-    "usdt_mmk_ask": 5331.0,
+    "USD_MMK": 5329.0,
+    "usdt_mmk_bid": 5290.0,
+    "usdt_mmk_ask": 5368.0,
     "ads_sampled": 40,
     "bid_ads_sampled": 20,
     "ask_ads_sampled": 20,
-    "bid_ads_used": 20,
-    "ask_ads_used": 20,
+    "bid_ads_used": 11,
+    "ask_ads_used": 10,
     "source": "Bybit P2P USDT/MMK midpoint (filtered best bid/ask)",
-    "collected_at_utc": "2026-12-04T08:03:14+00:00",
+    "collected_at_utc": "2026-12-04T21:00:24+00:00",
     "THB_MMK": 126.584,
     "USD_THB": 36.3,
     "thb_collected_at_utc": "2026-10-05T14:59:04+00:00",
@@ -23,12 +23,12 @@
     "source": "Central Bank of Myanmar (official fixed rate)"
   },
   "interbank": {
-    "USD_THB": 33.815,
-    "USD_EUR": 0.92362,
-    "as_of": "2026-12-03",
+    "USD_THB": 34.055,
+    "USD_EUR": 0.92584,
+    "as_of": "2026-12-04",
     "source": "Frankfurter / ECB reference"
   },
-  "market_vs_official_spread_pct": 152.98,
+  "market_vs_official_spread_pct": 153.76,
   "retail_cash": {
     "quote_currency": "THB",
     "quotes": {
