@@ -1,10 +1,10 @@
 {
-  "updated_at_utc": "2026-12-04T02:23:01+00:00",
-  "gasoline_95_usd_per_litre": 0.6528,
-  "diesel_usd_per_litre": 0.7125,
+  "updated_at_utc": "2026-12-05T09:36:22+00:00",
+  "gasoline_95_usd_per_litre": 0.6482,
+  "diesel_usd_per_litre": 0.7074,
   "gasoline_95_mmk_per_litre_market": 3445.0,
   "diesel_mmk_per_litre_market": 3760.0,
-  "as_of": "2026-12-04",
+  "as_of": "2026-12-05",
   "stations_sampled": {
     "gasoline_95": 77,
     "diesel": 77
