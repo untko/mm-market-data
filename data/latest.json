@@ -1,6 +1,6 @@
 {
-  "updated_at_utc": "2026-12-06T07:51:23+00:00",
-  "updated_at_yangon": "2026-12-06T14:21:26+06:30",
+  "updated_at_utc": "2026-12-06T09:16:09+00:00",
+  "updated_at_yangon": "2026-12-06T15:46:27+06:30",
   "fx": {
     "market": {
       "USD_MMK": 5301.5,
@@ -70,10 +70,10 @@
           "midpoint_thb_per_unit": 5.115
         }
       },
-      "source_updated_at_raw": "2026-12-05 15:34:45.0",
-      "source_updated_at_utc": "2026-12-05T08:34:45+00:00",
+      "source_updated_at_raw": "2026-12-06 08:32:42.943",
+      "source_updated_at_utc": "2026-12-06T01:32:42.943000+00:00",
       "source": "SuperRich Thailand retail cash exchange",
-      "collected_at_utc": "2026-12-05T09:36:22+00:00"
+      "collected_at_utc": "2026-12-06T09:16:09+00:00"
     }
   },
   "gold": {
@@ -86,11 +86,11 @@
     "mmk_per_tical_market": 8924540.02
   },
   "fuel": {
-    "gasoline_95_usd_per_litre": 0.6482,
-    "diesel_usd_per_litre": 0.7074,
+    "gasoline_95_usd_per_litre": 0.6498,
+    "diesel_usd_per_litre": 0.7092,
     "gasoline_95_mmk_per_litre_market": 3445.0,
     "diesel_mmk_per_litre_market": 3760.0,
-    "as_of": "2026-12-05",
+    "as_of": "2026-12-06",
     "stations_sampled": {
       "gasoline_95": 77,
       "diesel": 77
