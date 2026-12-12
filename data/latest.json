@@ -1,6 +1,6 @@
 {
-  "updated_at_utc": "2026-12-12T09:46:37+00:00",
-  "updated_at_yangon": "2026-12-12T16:16:40+06:30",
+  "updated_at_utc": "2026-12-12T15:55:34+00:00",
+  "updated_at_yangon": "2026-12-12T22:25:54+06:30",
   "fx": {
     "market": {
       "USD_MMK": 5283.5,
@@ -37,43 +37,43 @@
         "USD": {
           "pair": "USD/THB",
           "denomination": "100",
-          "buy_thb_per_unit": 33.82,
-          "sell_thb_per_unit": 33.86,
-          "midpoint_thb_per_unit": 33.84
+          "buy_thb_per_unit": 33.85,
+          "sell_thb_per_unit": 33.9,
+          "midpoint_thb_per_unit": 33.875
         },
         "GBP": {
           "pair": "GBP/THB",
           "denomination": "50",
-          "buy_thb_per_unit": 43.75,
-          "sell_thb_per_unit": 43.85,
-          "midpoint_thb_per_unit": 43.8
+          "buy_thb_per_unit": 43.65,
+          "sell_thb_per_unit": 43.8,
+          "midpoint_thb_per_unit": 43.725
         },
         "EUR": {
           "pair": "EUR/THB",
           "denomination": "500-100",
-          "buy_thb_per_unit": 36.55,
-          "sell_thb_per_unit": 36.65,
-          "midpoint_thb_per_unit": 36.6
+          "buy_thb_per_unit": 36.4,
+          "sell_thb_per_unit": 36.55,
+          "midpoint_thb_per_unit": 36.475
         },
         "JPY": {
           "pair": "JPY/THB",
           "denomination": "10000-5000",
-          "buy_thb_per_unit": 0.211,
-          "sell_thb_per_unit": 0.2125,
-          "midpoint_thb_per_unit": 0.21175
+          "buy_thb_per_unit": 0.21,
+          "sell_thb_per_unit": 0.2115,
+          "midpoint_thb_per_unit": 0.21075
         },
         "CNY": {
           "pair": "CNY/THB",
           "denomination": "100",
-          "buy_thb_per_unit": 5.1,
-          "sell_thb_per_unit": 5.13,
-          "midpoint_thb_per_unit": 5.115
+          "buy_thb_per_unit": 5.08,
+          "sell_thb_per_unit": 5.11,
+          "midpoint_thb_per_unit": 5.095
         }
       },
-      "source_updated_at_raw": "2026-12-11 18:13:00.007",
-      "source_updated_at_utc": "2026-12-11T11:13:00.007000+00:00",
+      "source_updated_at_raw": "2026-12-12 15:23:45.0",
+      "source_updated_at_utc": "2026-12-12T08:23:45+00:00",
       "source": "SuperRich Thailand retail cash exchange",
-      "collected_at_utc": "2026-12-11T16:56:50+00:00"
+      "collected_at_utc": "2026-12-12T15:55:34+00:00"
     }
   },
   "gold": {
@@ -86,11 +86,11 @@
     "mmk_per_tical_market": 8924540.02
   },
   "fuel": {
-    "gasoline_95_usd_per_litre": 0.6411,
-    "diesel_usd_per_litre": 0.6931,
+    "gasoline_95_usd_per_litre": 0.6416,
+    "diesel_usd_per_litre": 0.6937,
     "gasoline_95_mmk_per_litre_market": 3390.0,
     "diesel_mmk_per_litre_market": 3665.0,
-    "as_of": "2026-12-11",
+    "as_of": "2026-12-12",
     "stations_sampled": {
       "gasoline_95": 77,
       "diesel": 77
