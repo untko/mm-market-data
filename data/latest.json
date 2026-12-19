@@ -1,6 +1,6 @@
 {
-  "updated_at_utc": "2026-12-19T05:28:53+00:00",
-  "updated_at_yangon": "2026-12-19T11:58:56+06:30",
+  "updated_at_utc": "2026-12-19T06:46:32+00:00",
+  "updated_at_yangon": "2026-12-19T13:16:53+06:30",
   "fx": {
     "market": {
       "USD_MMK": 5411.5,
@@ -37,9 +37,9 @@
         "USD": {
           "pair": "USD/THB",
           "denomination": "100",
-          "buy_thb_per_unit": 34.07,
-          "sell_thb_per_unit": 34.11,
-          "midpoint_thb_per_unit": 34.09
+          "buy_thb_per_unit": 34.12,
+          "sell_thb_per_unit": 34.17,
+          "midpoint_thb_per_unit": 34.145
         },
         "GBP": {
           "pair": "GBP/THB",
@@ -51,9 +51,9 @@
         "EUR": {
           "pair": "EUR/THB",
           "denomination": "500-100",
-          "buy_thb_per_unit": 36.5,
-          "sell_thb_per_unit": 36.65,
-          "midpoint_thb_per_unit": 36.575
+          "buy_thb_per_unit": 36.3,
+          "sell_thb_per_unit": 36.45,
+          "midpoint_thb_per_unit": 36.375
         },
         "JPY": {
           "pair": "JPY/THB",
@@ -65,15 +65,15 @@
         "CNY": {
           "pair": "CNY/THB",
           "denomination": "100",
-          "buy_thb_per_unit": 5.08,
-          "sell_thb_per_unit": 5.12,
-          "midpoint_thb_per_unit": 5.1
+          "buy_thb_per_unit": 5.1,
+          "sell_thb_per_unit": 5.14,
+          "midpoint_thb_per_unit": 5.12
         }
       },
-      "source_updated_at_raw": "2026-12-18 13:31:30.007",
-      "source_updated_at_utc": "2026-12-18T06:31:30.007000+00:00",
+      "source_updated_at_raw": "2026-12-19 11:47:30.007",
+      "source_updated_at_utc": "2026-12-19T04:47:30.007000+00:00",
       "source": "SuperRich Thailand retail cash exchange",
-      "collected_at_utc": "2026-12-18T06:59:18+00:00"
+      "collected_at_utc": "2026-12-19T06:46:32+00:00"
     }
   },
   "gold": {
@@ -86,11 +86,11 @@
     "mmk_per_tical_market": 8924540.02
   },
   "fuel": {
-    "gasoline_95_usd_per_litre": 0.6436,
-    "diesel_usd_per_litre": 0.6696,
+    "gasoline_95_usd_per_litre": 0.6422,
+    "diesel_usd_per_litre": 0.668,
     "gasoline_95_mmk_per_litre_market": 3475.0,
     "diesel_mmk_per_litre_market": 3615.0,
-    "as_of": "2026-12-18",
+    "as_of": "2026-12-19",
     "stations_sampled": {
       "gasoline_95": 78,
       "diesel": 78
