@@ -1,16 +1,16 @@
 {
-  "updated_at_utc": "2026-12-18T22:12:51+00:00",
+  "updated_at_utc": "2026-12-19T05:28:53+00:00",
   "market": {
-    "USD_MMK": 5344.5,
-    "usdt_mmk_bid": 5250.0,
-    "usdt_mmk_ask": 5439.0,
-    "ads_sampled": 39,
+    "USD_MMK": 5411.5,
+    "usdt_mmk_bid": 5400.0,
+    "usdt_mmk_ask": 5423.0,
+    "ads_sampled": 40,
     "bid_ads_sampled": 20,
-    "ask_ads_sampled": 19,
-    "bid_ads_used": 6,
-    "ask_ads_used": 11,
+    "ask_ads_sampled": 20,
+    "bid_ads_used": 20,
+    "ask_ads_used": 20,
     "source": "Bybit P2P USDT/MMK midpoint (filtered best bid/ask)",
-    "collected_at_utc": "2026-12-18T22:12:51+00:00",
+    "collected_at_utc": "2026-12-19T05:28:53+00:00",
     "THB_MMK": 126.584,
     "USD_THB": 36.3,
     "thb_collected_at_utc": "2026-10-05T14:59:04+00:00",
@@ -23,12 +23,12 @@
     "source": "Central Bank of Myanmar (official fixed rate)"
   },
   "interbank": {
-    "USD_THB": 34.035,
-    "USD_EUR": 0.93362,
-    "as_of": "2026-12-17",
+    "USD_THB": 34.2,
+    "USD_EUR": 0.93423,
+    "as_of": "2026-12-18",
     "source": "Frankfurter / ECB reference"
   },
-  "market_vs_official_spread_pct": 154.5,
+  "market_vs_official_spread_pct": 157.69,
   "retail_cash": {
     "quote_currency": "THB",
     "quotes": {
@@ -75,7 +75,6 @@
   },
   "errors": [
     "market_thb_bybit: Bybit P2P returned no USDT/THB sell ads",
-    "market_thb_superrich: 404 Client Error: Not Found for url: https://www.superrich.tech/api/p2p-rates",
-    "interbank: HTTPSConnectionPool(host='api.frankfurter.dev', port=443): Read timed out. (read timeout=25)"
+    "market_thb_superrich: 404 Client Error: Not Found for url: https://www.superrich.tech/api/p2p-rates"
   ]
 }
