@@ -1,5 +1,5 @@
 {
-  "updated_at_utc": "2026-12-20T05:20:50+00:00",
+  "updated_at_utc": "2026-12-20T06:54:26+00:00",
   "market": {
     "USD_MMK": 5430.5,
     "usdt_mmk_bid": 5426.0,
@@ -35,43 +35,43 @@
       "USD": {
         "pair": "USD/THB",
         "denomination": "100",
-        "buy_thb_per_unit": 34.12,
-        "sell_thb_per_unit": 34.17,
-        "midpoint_thb_per_unit": 34.145
+        "buy_thb_per_unit": 34.04,
+        "sell_thb_per_unit": 34.15,
+        "midpoint_thb_per_unit": 34.095
       },
       "GBP": {
         "pair": "GBP/THB",
         "denomination": "50",
-        "buy_thb_per_unit": 43.5,
+        "buy_thb_per_unit": 43.4,
         "sell_thb_per_unit": 43.65,
-        "midpoint_thb_per_unit": 43.575
+        "midpoint_thb_per_unit": 43.525
       },
       "EUR": {
         "pair": "EUR/THB",
         "denomination": "500-100",
-        "buy_thb_per_unit": 36.3,
+        "buy_thb_per_unit": 36.2,
         "sell_thb_per_unit": 36.45,
-        "midpoint_thb_per_unit": 36.375
+        "midpoint_thb_per_unit": 36.325
       },
       "JPY": {
         "pair": "JPY/THB",
         "denomination": "10000-5000",
-        "buy_thb_per_unit": 0.211,
+        "buy_thb_per_unit": 0.2105,
         "sell_thb_per_unit": 0.213,
-        "midpoint_thb_per_unit": 0.212
+        "midpoint_thb_per_unit": 0.21175
       },
       "CNY": {
         "pair": "CNY/THB",
         "denomination": "100",
-        "buy_thb_per_unit": 5.1,
+        "buy_thb_per_unit": 5.08,
         "sell_thb_per_unit": 5.14,
-        "midpoint_thb_per_unit": 5.12
+        "midpoint_thb_per_unit": 5.11
       }
     },
-    "source_updated_at_raw": "2026-12-19 11:47:30.007",
-    "source_updated_at_utc": "2026-12-19T04:47:30.007000+00:00",
+    "source_updated_at_raw": "2026-12-20 06:27:43.463",
+    "source_updated_at_utc": "2026-12-19T23:27:43.463000+00:00",
     "source": "SuperRich Thailand retail cash exchange",
-    "collected_at_utc": "2026-12-19T06:46:32+00:00"
+    "collected_at_utc": "2026-12-20T06:54:26+00:00"
   },
   "errors": [
     "market_thb_bybit: Bybit P2P returned no USDT/THB sell ads",
