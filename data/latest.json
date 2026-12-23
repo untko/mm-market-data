@@ -1,18 +1,18 @@
 {
-  "updated_at_utc": "2026-12-22T23:20:40+00:00",
-  "updated_at_yangon": "2026-12-23T05:50:43+06:30",
+  "updated_at_utc": "2026-12-23T06:17:18+00:00",
+  "updated_at_yangon": "2026-12-23T12:47:22+06:30",
   "fx": {
     "market": {
-      "USD_MMK": 5530.0,
-      "usdt_mmk_bid": 5511.0,
-      "usdt_mmk_ask": 5549.0,
+      "USD_MMK": 5560.5,
+      "usdt_mmk_bid": 5566.0,
+      "usdt_mmk_ask": 5555.0,
       "ads_sampled": 40,
       "bid_ads_sampled": 20,
       "ask_ads_sampled": 20,
-      "bid_ads_used": 16,
-      "ask_ads_used": 18,
+      "bid_ads_used": 20,
+      "ask_ads_used": 20,
       "source": "Bybit P2P USDT/MMK midpoint (filtered best bid/ask)",
-      "collected_at_utc": "2026-12-22T23:20:40+00:00",
+      "collected_at_utc": "2026-12-23T06:17:18+00:00",
       "THB_MMK": 126.584,
       "USD_THB": 36.3,
       "thb_collected_at_utc": "2026-10-05T14:59:04+00:00",
@@ -30,7 +30,7 @@
       "as_of": "2026-12-22",
       "source": "Frankfurter / ECB reference"
     },
-    "market_vs_official_spread_pct": 163.33,
+    "market_vs_official_spread_pct": 164.79,
     "retail_cash": {
       "quote_currency": "THB",
       "quotes": {
