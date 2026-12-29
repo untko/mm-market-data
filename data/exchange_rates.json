@@ -1,5 +1,5 @@
 {
-  "updated_at_utc": "2026-12-29T07:26:28+00:00",
+  "updated_at_utc": "2026-12-29T08:42:31+00:00",
   "market": {
     "USD_MMK": 5571.0,
     "usdt_mmk_bid": 5587.0,
@@ -35,23 +35,23 @@
       "USD": {
         "pair": "USD/THB",
         "denomination": "100",
-        "buy_thb_per_unit": 34.03,
-        "sell_thb_per_unit": 34.06,
-        "midpoint_thb_per_unit": 34.045
+        "buy_thb_per_unit": 33.9,
+        "sell_thb_per_unit": 33.97,
+        "midpoint_thb_per_unit": 33.935
       },
       "GBP": {
         "pair": "GBP/THB",
         "denomination": "50",
-        "buy_thb_per_unit": 43.35,
-        "sell_thb_per_unit": 43.5,
-        "midpoint_thb_per_unit": 43.425
+        "buy_thb_per_unit": 43.3,
+        "sell_thb_per_unit": 43.45,
+        "midpoint_thb_per_unit": 43.375
       },
       "EUR": {
         "pair": "EUR/THB",
         "denomination": "500-100",
-        "buy_thb_per_unit": 36.3,
-        "sell_thb_per_unit": 36.4,
-        "midpoint_thb_per_unit": 36.35
+        "buy_thb_per_unit": 36.15,
+        "sell_thb_per_unit": 36.3,
+        "midpoint_thb_per_unit": 36.225
       },
       "JPY": {
         "pair": "JPY/THB",
@@ -63,15 +63,15 @@
       "CNY": {
         "pair": "CNY/THB",
         "denomination": "100",
-        "buy_thb_per_unit": 5.09,
-        "sell_thb_per_unit": 5.12,
-        "midpoint_thb_per_unit": 5.105
+        "buy_thb_per_unit": 5.08,
+        "sell_thb_per_unit": 5.11,
+        "midpoint_thb_per_unit": 5.095
       }
     },
-    "source_updated_at_raw": "2026-12-28 15:03:15.0",
-    "source_updated_at_utc": "2026-12-28T08:03:15+00:00",
+    "source_updated_at_raw": "2026-12-29 15:26:15.0",
+    "source_updated_at_utc": "2026-12-29T08:26:15+00:00",
     "source": "SuperRich Thailand retail cash exchange",
-    "collected_at_utc": "2026-12-28T08:39:24+00:00"
+    "collected_at_utc": "2026-12-29T08:42:31+00:00"
   },
   "errors": [
     "market_thb_bybit: Bybit P2P returned no USDT/THB sell ads",
