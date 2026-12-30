@@ -1,13 +1,13 @@
 {
-  "updated_at_utc": "2026-12-29T08:42:31+00:00",
-  "gasoline_95_usd_per_litre": 0.6238,
-  "diesel_usd_per_litre": 0.6489,
+  "updated_at_utc": "2026-12-30T08:21:23+00:00",
+  "gasoline_95_usd_per_litre": 0.6253,
+  "diesel_usd_per_litre": 0.6505,
   "gasoline_95_mmk_per_litre_market": 3475.0,
   "diesel_mmk_per_litre_market": 3615.0,
-  "as_of": "2026-12-29",
+  "as_of": "2026-12-30",
   "stations_sampled": {
-    "gasoline_95": 79,
-    "diesel": 79
+    "gasoline_95": 80,
+    "diesel": 80
   },
   "source": "Max Energy Myanmar daily station prices (median across stations)"
 }

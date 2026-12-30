@@ -1,6 +1,6 @@
 {
-  "updated_at_utc": "2026-12-30T06:53:01+00:00",
-  "updated_at_yangon": "2026-12-30T13:23:03+06:30",
+  "updated_at_utc": "2026-12-30T08:21:23+00:00",
+  "updated_at_yangon": "2026-12-30T14:51:40+06:30",
   "fx": {
     "market": {
       "USD_MMK": 5557.5,
@@ -37,30 +37,30 @@
         "USD": {
           "pair": "USD/THB",
           "denomination": "100",
-          "buy_thb_per_unit": 33.9,
-          "sell_thb_per_unit": 33.97,
-          "midpoint_thb_per_unit": 33.935
+          "buy_thb_per_unit": 33.87,
+          "sell_thb_per_unit": 33.92,
+          "midpoint_thb_per_unit": 33.895
         },
         "GBP": {
           "pair": "GBP/THB",
           "denomination": "50",
-          "buy_thb_per_unit": 43.3,
-          "sell_thb_per_unit": 43.45,
-          "midpoint_thb_per_unit": 43.375
+          "buy_thb_per_unit": 43.05,
+          "sell_thb_per_unit": 43.2,
+          "midpoint_thb_per_unit": 43.125
         },
         "EUR": {
           "pair": "EUR/THB",
           "denomination": "500-100",
-          "buy_thb_per_unit": 36.15,
-          "sell_thb_per_unit": 36.3,
-          "midpoint_thb_per_unit": 36.225
+          "buy_thb_per_unit": 35.9,
+          "sell_thb_per_unit": 36.05,
+          "midpoint_thb_per_unit": 35.975
         },
         "JPY": {
           "pair": "JPY/THB",
           "denomination": "10000-5000",
-          "buy_thb_per_unit": 0.21,
-          "sell_thb_per_unit": 0.212,
-          "midpoint_thb_per_unit": 0.211
+          "buy_thb_per_unit": 0.2085,
+          "sell_thb_per_unit": 0.211,
+          "midpoint_thb_per_unit": 0.20975
         },
         "CNY": {
           "pair": "CNY/THB",
@@ -70,10 +70,10 @@
           "midpoint_thb_per_unit": 5.095
         }
       },
-      "source_updated_at_raw": "2026-12-29 15:26:15.0",
-      "source_updated_at_utc": "2026-12-29T08:26:15+00:00",
+      "source_updated_at_raw": "2026-12-30 15:07:30.007",
+      "source_updated_at_utc": "2026-12-30T08:07:30.007000+00:00",
       "source": "SuperRich Thailand retail cash exchange",
-      "collected_at_utc": "2026-12-29T08:42:31+00:00"
+      "collected_at_utc": "2026-12-30T08:21:23+00:00"
     }
   },
   "gold": {
@@ -86,14 +86,14 @@
     "mmk_per_tical_market": 8924540.02
   },
   "fuel": {
-    "gasoline_95_usd_per_litre": 0.6238,
-    "diesel_usd_per_litre": 0.6489,
+    "gasoline_95_usd_per_litre": 0.6253,
+    "diesel_usd_per_litre": 0.6505,
     "gasoline_95_mmk_per_litre_market": 3475.0,
     "diesel_mmk_per_litre_market": 3615.0,
-    "as_of": "2026-12-29",
+    "as_of": "2026-12-30",
     "stations_sampled": {
-      "gasoline_95": 79,
-      "diesel": 79
+      "gasoline_95": 80,
+      "diesel": 80
     },
     "source": "Max Energy Myanmar daily station prices (median across stations)"
   },
