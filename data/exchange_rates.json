@@ -1,5 +1,5 @@
 {
-  "updated_at_utc": "2027-01-01T07:17:54+00:00",
+  "updated_at_utc": "2027-01-01T08:47:06+00:00",
   "market": {
     "USD_MMK": 5552.5,
     "usdt_mmk_bid": 5550.0,
@@ -68,10 +68,10 @@
         "midpoint_thb_per_unit": 5.085
       }
     },
-    "source_updated_at_raw": "2026-12-31 06:39:48.327",
-    "source_updated_at_utc": "2026-12-30T23:39:48.327000+00:00",
+    "source_updated_at_raw": "2027-01-01 06:39:03.0",
+    "source_updated_at_utc": "2026-12-31T23:39:03+00:00",
     "source": "SuperRich Thailand retail cash exchange",
-    "collected_at_utc": "2026-12-31T08:23:45+00:00"
+    "collected_at_utc": "2027-01-01T08:47:06+00:00"
   },
   "errors": [
     "market_thb_bybit: Bybit P2P returned no USDT/THB sell ads",
